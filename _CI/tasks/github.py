@@ -14,7 +14,7 @@ from invoke import Context
 
 from _CI import info
 
-from .configuration import DEFAULT_BRANCH
+from .configuration import CHANGELOG_FILE, DEFAULT_BRANCH
 from .index import build_deps_image, build_environment, fenced_registry, login_registry, registry_of, setting
 from .shared import PipelineComponent, container_engine, execute, image_digest_reference, strip_credentials
 
@@ -277,6 +277,28 @@ def release_tag_commit(context: Context, tag: str) -> str:
     return target.get('sha', '')
 
 
+def release_notes(tag: str, changelog: Path = CHANGELOG_FILE) -> str:
+    """Return the changelog section for ``tag``, for the body of its GitHub Release.
+
+    commitizen heads each release ``## <tag> (<date>)``; the section runs to the next ``## ``.
+    Releases from before the project used the template carry no ``v``, so both spellings match.
+    Falls back to a pointer at the changelog when the file or the section is missing, so a
+    release is never refused over its notes.
+    """
+    fallback = f'Release {tag}, published by the publish workflow. Changelog: `{CHANGELOG_FILE.as_posix()}`.'
+    if not changelog.is_file():
+        return fallback
+    headings = {f'## {tag} ', f'## {tag.removeprefix("v")} '}
+    section: list[str] = []
+    for line in changelog.read_text(encoding='utf-8').splitlines():
+        if section and line.startswith('## '):
+            break
+        if section or any(line.startswith(heading) for heading in headings):
+            section.append(line)
+    body = '\n'.join(section[1:]).strip()
+    return body or fallback
+
+
 def create_release(context: Context, tag: str, sha: str) -> str:
     """Create a GitHub Release for `tag` at `sha`, which creates the tag. Return its URL, or ''.
 
@@ -292,7 +314,7 @@ def create_release(context: Context, tag: str, sha: str) -> str:
             'tag_name': tag,
             'target_commitish': sha,
             'name': tag,
-            'body': f'Release {tag}, published by the publish workflow. Changelog: `docs/reference/changelog.md`.',
+            'body': release_notes(tag),
         },
     )
     return data.get('html_url', '') if status else ''
