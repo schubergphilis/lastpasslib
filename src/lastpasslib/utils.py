@@ -2,7 +2,6 @@ from .datamodels import SharedFolder
 
 
 class LastpassMock:
-
     def __init__(self, username, domain='lastpass.com'):
         self.domain = domain
         self.host = f'https://{domain}'
@@ -13,6 +12,7 @@ class LastpassMock:
         params = ['x' for _ in range(16)]
         params.insert(0, id_)
         return SharedFolder(*params)
+
 
 # Decryption code can be tested in isolation by applying it to downloaded vault blob.
 # A vault blob can be saved from a proper authenticated session like:

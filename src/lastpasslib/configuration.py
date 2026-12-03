@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 # File: configuration.py
 #
 # Copyright 2023 Costas Tyfoxylos
@@ -23,23 +22,22 @@
 #  DEALINGS IN THE SOFTWARE.
 #
 
-"""
-Main code for configuration.
+"""Main code for configuration.
 
 .. _Google Python Style Guide:
    https://google.github.io/styleguide/pyguide.html
 
 """
 
-__author__ = '''Costas Tyfoxylos <TO_BE_FILLED_IN>'''
-__docformat__ = '''google'''
-__date__ = '''08-02-2023'''
-__copyright__ = '''Copyright 2023, Costas Tyfoxylos'''
-__credits__ = ["Costas Tyfoxylos", "Yorick Hoorneman"]
-__license__ = '''MIT'''
-__maintainer__ = '''Costas Tyfoxylos'''
-__email__ = '''<TO_BE_FILLED_IN>'''
-__status__ = '''Development'''  # "Prototype", "Development", "Production".
+__author__ = """Costas Tyfoxylos <TO_BE_FILLED_IN>"""
+__docformat__ = """google"""
+__date__ = """08-02-2023"""
+__copyright__ = """Copyright 2023, Costas Tyfoxylos"""
+__credits__ = ['Costas Tyfoxylos', 'Yorick Hoorneman']
+__license__ = """MIT"""
+__maintainer__ = """Costas Tyfoxylos"""
+__email__ = """<TO_BE_FILLED_IN>"""
+__status__ = """Development"""  # "Prototype", "Development", "Production".
 
 LASTPASS_VERSION = '4.108.1'
 

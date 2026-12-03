@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 # File: lastpasslib.py
 #
 # Copyright 2023 Costas Tyfoxylos
@@ -23,8 +22,7 @@
 #  DEALINGS IN THE SOFTWARE.
 #
 
-"""
-Main code for lastpasslib.
+"""Main code for lastpasslib.
 
 .. _Google Python Style Guide:
    https://google.github.io/styleguide/pyguide.html
@@ -32,10 +30,11 @@ Main code for lastpasslib.
 """
 
 import datetime
-from functools import partial
 import logging
 import re
 import time
+import urllib
+from functools import partial
 from xml.etree import ElementTree as Etree
 from xml.etree.ElementTree import ParseError
 
@@ -43,42 +42,43 @@ import backoff
 import requests
 from dateutil.parser import parse
 from requests import Session
-import urllib
 
 from lastpasslib.encryption import EncryptManager
 
-from .datamodels import CompanyUser, Event, Folder
-from .lastpasslibexceptions import (ApiLimitReached,
-                                    InvalidMfa,
-                                    InvalidPassword,
-                                    InvalidSecretType,
-                                    MfaRequired,
-                                    MissingResult,
-                                    MultipleInstances,
-                                    ServerError,
-                                    UnexpectedResponse,
-                                    UnknownAccountID,
-                                    UnknownFolder,
-                                    UnknownIP,
-                                    UnknownSecret,
-                                    UnknownUsername,
-                                    MobileDevicesRestricted)
 from .configuration import Configurations
+from .datamodels import CompanyUser, Event, Folder
+from .lastpasslibexceptions import (
+    ApiLimitReached,
+    InvalidMfa,
+    InvalidPassword,
+    InvalidSecretType,
+    MfaRequired,
+    MissingResult,
+    MobileDevicesRestricted,
+    MultipleInstances,
+    ServerError,
+    UnexpectedResponse,
+    UnknownAccountID,
+    UnknownFolder,
+    UnknownIP,
+    UnknownSecret,
+    UnknownUsername,
+)
 from .secrets import SECURE_NOTE_TYPES, Password, SecureNote
 from .vault import Vault
 
-__author__ = '''Costas Tyfoxylos <TO_BE_FILLED_IN>'''
-__docformat__ = '''google'''
-__date__ = '''08-02-2023'''
-__copyright__ = '''Copyright 2023, Costas Tyfoxylos'''
-__credits__ = ["Costas Tyfoxylos", "Yorick Hoorneman"]
-__license__ = '''MIT'''
-__maintainer__ = '''Costas Tyfoxylos'''
-__email__ = '''<TO_BE_FILLED_IN>'''
-__status__ = '''Development'''  # "Prototype", "Development", "Production".
+__author__ = """Costas Tyfoxylos <TO_BE_FILLED_IN>"""
+__docformat__ = """google"""
+__date__ = """08-02-2023"""
+__copyright__ = """Copyright 2023, Costas Tyfoxylos"""
+__credits__ = ['Costas Tyfoxylos', 'Yorick Hoorneman']
+__license__ = """MIT"""
+__maintainer__ = """Costas Tyfoxylos"""
+__email__ = """<TO_BE_FILLED_IN>"""
+__status__ = """Development"""  # "Prototype", "Development", "Production".
 
 # This is the main prefix used for logging
-LOGGER_BASENAME = '''lastpasslib'''
+LOGGER_BASENAME = """lastpasslib"""
 LOGGER = logging.getLogger(LOGGER_BASENAME)
 LOGGER.addHandler(logging.NullHandler())
 
@@ -90,7 +90,7 @@ class Lastpass:
         self._logger = logging.getLogger(f'{LOGGER_BASENAME}.{self.__class__.__name__}')
         self.domain = domain
         self.host = f'https://{domain}'
-        self.show_endpoint = f"{self.host}/show.php"
+        self.show_endpoint = f'{self.host}/show.php'
         self.api_endpoint = f'{self.host}/lastpass/api.php'
         self.username = username
         self._iteration_count = None
@@ -112,9 +112,7 @@ class Lastpass:
         self.session.original_request = self.session.request
         self.session.request = self._patched_request
 
-    @backoff.on_exception(backoff.expo,
-                          ApiLimitReached,
-                          max_time=60)
+    @backoff.on_exception(backoff.expo, ApiLimitReached, max_time=60)
     def _patched_request(self, method, url, **kwargs):
         """Patch the original request method from requests.Sessions library.
 
@@ -186,11 +184,15 @@ class Lastpass:
                 'mobilerestricted': MobileDevicesRestricted,
             }
             messages = {
-                'mobilerestricted': ('Mobile devices are restricted under "Advanced Settings" -> "Mobile Devices" '
-                                     'under the lastpass vault. Please enable and allow accordingly for the tool to '
-                                     'work.'),
-                'unifiedloginresult': ('You should have received an email from lastpass to allow the current IP to '
-                                       'access the vault, follow that link, provide access and run again.')
+                'mobilerestricted': (
+                    'Mobile devices are restricted under "Advanced Settings" -> "Mobile Devices" '
+                    'under the lastpass vault. Please enable and allow accordingly for the tool to '
+                    'work.'
+                ),
+                'unifiedloginresult': (
+                    'You should have received an email from lastpass to allow the current IP to '
+                    'access the vault, follow that link, provide access and run again.'
+                ),
             }
             cause = error.attrib.get('cause')
             exception = exceptions.get(cause, ServerError)
@@ -225,12 +227,14 @@ class Lastpass:
 
     def _get_authenticated_session(self, username, mfa=None, client_id=None):
         session = Session()
-        payload = {'method': 'mobile',
-                   'web': 1,
-                   'xml': 1,
-                   'username': username,
-                   'hash': self._vault.hash,
-                   'iterations': self.iteration_count}
+        payload = {
+            'method': 'mobile',
+            'web': 1,
+            'xml': 1,
+            'username': username,
+            'hash': self._vault.hash,
+            'iterations': self.iteration_count,
+        }
         if mfa:
             payload = self._extend_payload_for_mfa(mfa, payload)
         if client_id:
@@ -252,9 +256,7 @@ class Lastpass:
         """A list of the shared folders of lastpass."""
         if self._shared_folders_data_ is None:
             url = f'{self.host}/getSharedFolderInfo.php'
-            data = {'lpversion': '4.0',
-                    'method': 'web',
-                    'token': self.token}
+            data = {'lpversion': '4.0', 'method': 'web', 'token': self.token}
             response = self.session.post(url, data=data)
             if not response.ok:
                 response.raise_for_status()
@@ -343,25 +345,25 @@ class Lastpass:
             A company user object if a match is found, else None.
 
         """
-        return next((user for user in self.get_company_users_by_email(email) if user.email.lower() == email.lower()),
-                    None)
+        return next(
+            (user for user in self.get_company_users_by_email(email) if user.email.lower() == email.lower()), None
+        )
 
     def _get_history_by_date(self, start_date, end_date, event_type):
         date_format = '%Y-%m-%d'
         today = datetime.date.today().strftime(date_format)
         start_date = parse(start_date).strftime(date_format) if start_date else today
         end_date = parse(end_date).strftime(date_format) if end_date else today
-        form_data = {'start': 0,
-                     'limit': 20000,
-                     'sort': 'date',
-                     'dir': 'ASC'}
-        params = {'data': 1,
-                  'frame': 1,
-                  'aid': None,
-                  'startdate': start_date,
-                  'enddate': end_date,
-                  'type': event_type,
-                  'token': self.token}
+        form_data = {'start': 0, 'limit': 20000, 'sort': 'date', 'dir': 'ASC'}
+        params = {
+            'data': 1,
+            'frame': 1,
+            'aid': None,
+            'startdate': start_date,
+            'enddate': end_date,
+            'type': event_type,
+            'token': self.token,
+        }
         url = f'{self.host}/history.php'
         response = self.session.post(url, params=params, data=form_data)
         if not response.ok:
@@ -472,8 +474,7 @@ class Lastpass:
             list: A list of personal folders.
 
         """
-        return [folder for folder in self.folders if all([folder.is_personal,
-                                                          len(folder.path) == 1])]
+        return [folder for folder in self.folders if all([folder.is_personal, len(folder.path) == 1])]
 
     @property
     def shared_folders(self):
@@ -580,8 +581,11 @@ class Lastpass:
             list: A list of secrets of the shared folder, an empty list otherwise.
 
         """
-        return [secret for secret in self.get_secrets(filter_)
-                if secret.shared_folder and secret.shared_folder.shared_name == folder_name]
+        return [
+            secret
+            for secret in self.get_secrets(filter_)
+            if secret.shared_folder and secret.shared_folder.shared_name == folder_name
+        ]
 
     def get_passwords_with_password_updated_before_date(self, date):
         """Gets passwords with passwords updates before the given date.
@@ -596,8 +600,7 @@ class Lastpass:
 
         """
         date = parse(date)
-        return [secret for secret in self.get_passwords()
-                if secret.last_password_change_datetime < date]
+        return [secret for secret in self.get_passwords() if secret.last_password_change_datetime < date]
 
     def get_secure_notes_updated_before_date(self, date):
         """Gets secure notes with updates before the given date.
@@ -612,8 +615,7 @@ class Lastpass:
 
         """
         date = parse(date)
-        return [secret for secret in self.get_secure_notes()
-                if secret.last_modified_datetime < date]
+        return [secret for secret in self.get_secure_notes() if secret.last_modified_datetime < date]
 
     def get_secrets_with_attachments(self):
         """Gets secrets with attachments.
@@ -980,8 +982,7 @@ class Lastpass:
 
     def logout(self):
         """Logs out of the session."""
-        params = {'skip_prompt': 1,
-                  'from_uri': '/'}
+        params = {'skip_prompt': 1, 'from_uri': '/'}
         url = f'{self.host}/logout'
         response = self.session.get(url, params=params)
         if not response.ok:
@@ -1012,8 +1013,9 @@ class Lastpass:
         """
         if not folder_path:
             return ''
-        folder_path = folder_path if '\\\\' in repr(folder_path) \
-            else folder_path.encode('unicode_escape').decode('utf-8')
+        folder_path = (
+            folder_path if '\\\\' in repr(folder_path) else folder_path.encode('unicode_escape').decode('utf-8')
+        )
         if folder_is_personal:
             return folder_path
         return re.split(r'[\\]+', folder_path, 1)[1]
@@ -1050,7 +1052,7 @@ class Lastpass:
             Response: the response from the API server.
 
         """
-        payload_string = "&".join([f'{key}={value}' for key, value in remote_payload.items()])
+        payload_string = '&'.join([f'{key}={value}' for key, value in remote_payload.items()])
         headers = {'content-type': 'application/x-www-form-urlencoded'}
         url = self.show_endpoint
         response = self.session.post(url, headers=headers, data=payload_string)
@@ -1058,20 +1060,21 @@ class Lastpass:
         self._logger.info(f'{type_.__name__} "{name}" created.')
         return result
 
-    def create_password(self,  # pylint: disable=too-many-locals,too-many-arguments
-                        name: str,
-                        url: str = None,
-                        folder_path: str = None,
-                        username: str = None,
-                        password: str = None,
-                        totp: str = None,
-                        notes: str = None,
-                        pwprotect: bool = False,
-                        auto_login: bool = False,
-                        autofill: bool = False,
-                        favorite: bool = False) -> bool:
-        """
-        Creates a password.
+    def create_password(
+        self,  # pylint: disable=too-many-locals,too-many-arguments
+        name: str,
+        url: str = None,
+        folder_path: str = None,
+        username: str = None,
+        password: str = None,
+        totp: str = None,
+        notes: str = None,
+        pwprotect: bool = False,
+        auto_login: bool = False,
+        autofill: bool = False,
+        favorite: bool = False,
+    ) -> bool:
+        """Creates a password.
 
         Args:
             name (str): name
@@ -1106,7 +1109,7 @@ class Lastpass:
             'password': encrypt_and_encode(password),
             'pwprotect': 'on' if pwprotect else '',
             'requesthash': urllib.parse.quote(self.encrypted_username, safe=''),
-            'sentms': f"{time.time_ns() // 1_000_000}",
+            'sentms': f'{time.time_ns() // 1_000_000}',
             'sharedfolderid': '' if base_folder.is_personal else base_folder.id,
             'token': urllib.parse.quote(self.csrf_token, safe=''),
             'totp': encrypt_and_encode(totp),
@@ -1120,28 +1123,24 @@ class Lastpass:
         if not secret_id_:
             raise UnknownAccountID
         local_payload = {
-            "type": type_,
-            "encryption_key": base_folder.encryption_key,
-            "is_favorite": favorite,
-            "group": grouping,
-            "group_id": base_folder.id,
-            "id": secret_id_,
-            "name": name,
-            "mfa_seed": totp,
-            "notes": notes,
-            "url": url,
-            "username": username,
-            "password": password,
-            "created_gmt": int(time.time()),
-            "shared_folder_id": None if base_folder.is_personal else base_folder.id
+            'type': type_,
+            'encryption_key': base_folder.encryption_key,
+            'is_favorite': favorite,
+            'group': grouping,
+            'group_id': base_folder.id,
+            'id': secret_id_,
+            'name': name,
+            'mfa_seed': totp,
+            'notes': notes,
+            'url': url,
+            'username': username,
+            'password': password,
+            'created_gmt': int(time.time()),
+            'shared_folder_id': None if base_folder.is_personal else base_folder.id,
         }
         return self.decrypted_vault.create_secret(type_, local_payload)
 
-    def create_secure_note(self,
-                           name: str,
-                           folder_path: str = None,
-                           notes: str = None,
-                           favorite: bool = False) -> bool:
+    def create_secure_note(self, name: str, folder_path: str = None, notes: str = None, favorite: bool = False) -> bool:
         """Creates a secure note.
 
         Args:
@@ -1167,7 +1166,7 @@ class Lastpass:
             'n': name.encode('utf-8').hex(),
             'name': encrypt_and_encode(name),
             'requesthash': urllib.parse.quote(self.encrypted_username, safe=''),
-            'sentms': f"{time.time_ns() // 1_000_000}",
+            'sentms': f'{time.time_ns() // 1_000_000}',
             'sharedfolderid': '' if base_folder.is_personal else base_folder.id,
             'token': urllib.parse.quote(self.csrf_token, safe=''),
         }
@@ -1178,16 +1177,16 @@ class Lastpass:
         if not secret_id_:
             raise UnknownAccountID
         local_payload = {
-            "type": type_,
-            "encryption_key": base_folder.encryption_key,
-            "is_favorite": favorite,
-            "group": grouping,
-            "group_id": base_folder.id,
-            "id": secret_id_,
-            "name": name,
-            "notes": notes,
-            "created_gmt": int(time.time()),
-            "shared_folder_id": None if base_folder.is_personal else base_folder.id
+            'type': type_,
+            'encryption_key': base_folder.encryption_key,
+            'is_favorite': favorite,
+            'group': grouping,
+            'group_id': base_folder.id,
+            'id': secret_id_,
+            'name': name,
+            'notes': notes,
+            'created_gmt': int(time.time()),
+            'shared_folder_id': None if base_folder.is_personal else base_folder.id,
         }
         return self.decrypted_vault.create_secret(type_, local_payload)
 

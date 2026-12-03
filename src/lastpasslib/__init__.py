@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 # File: __init__.py
 #
 # Copyright 2023 Costas Tyfoxylos
@@ -23,37 +22,38 @@
 #  DEALINGS IN THE SOFTWARE.
 #
 
-"""
-lastpasslib package.
+"""lastpasslib package.
 
 Import all parts from lastpasslib here
 
 .. _Google Python Style Guide:
    https://google.github.io/styleguide/pyguide.html
 """
+
 from ._version import __version__
 from .lastpasslib import Lastpass
+from .lastpasslibexceptions import (
+    ApiLimitReached,
+    InvalidMfa,
+    InvalidPassword,
+    InvalidSecretType,
+    InvalidYubiKey,
+    MfaRequired,
+    MobileDevicesRestricted,
+    MultipleInstances,
+    ServerError,
+    UnexpectedResponse,
+    UnknownUsername,
+)
 
-from .lastpasslibexceptions import (ApiLimitReached,
-                                    InvalidMfa,
-                                    InvalidPassword,
-                                    InvalidYubiKey,
-                                    MfaRequired,
-                                    ServerError,
-                                    UnknownUsername,
-                                    UnexpectedResponse,
-                                    InvalidSecretType,
-                                    MultipleInstances,
-                                    MobileDevicesRestricted)
-
-__author__ = '''Costas Tyfoxylos <TO_BE_FILLED_IN>'''
-__docformat__ = '''google'''
-__date__ = '''08-02-2023'''
-__copyright__ = '''Copyright 2023, Costas Tyfoxylos'''
-__license__ = '''MIT'''
-__maintainer__ = '''Costas Tyfoxylos'''
-__email__ = '''<TO_BE_FILLED_IN>'''
-__status__ = '''Development'''  # "Prototype", "Development", "Production".
+__author__ = """Costas Tyfoxylos <TO_BE_FILLED_IN>"""
+__docformat__ = """google"""
+__date__ = """08-02-2023"""
+__copyright__ = """Copyright 2023, Costas Tyfoxylos"""
+__license__ = """MIT"""
+__maintainer__ = """Costas Tyfoxylos"""
+__email__ = """<TO_BE_FILLED_IN>"""
+__status__ = """Development"""  # "Prototype", "Development", "Production".
 
 # This is to 'use' the module(s), so lint doesn't complain
 assert __version__

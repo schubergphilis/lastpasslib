@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 # File: encryption.py
 #
 # Copyright 2023 Costas Tyfoxylos
@@ -23,8 +22,7 @@
 #  DEALINGS IN THE SOFTWARE.
 #
 
-"""
-Main code for encryption.
+"""Main code for encryption.
 
 .. _Google Python Style Guide:
    https://google.github.io/styleguide/pyguide.html
@@ -35,27 +33,27 @@ import codecs
 import os
 import re
 import struct
+import urllib
 from base64 import b64decode, b64encode
+from binascii import Error as BinasciiError
 from io import BytesIO
 
 from Crypto.Cipher import AES
 from Crypto.PublicKey import RSA
 from Crypto.Util import number
-from binascii import Error as BinasciiError
 
 from lastpasslib.datamodels import Chunk
 from lastpasslib.lastpasslibexceptions import ServerError
-import urllib
 
-__author__ = '''Costas Tyfoxylos <TO_BE_FILLED_IN>'''
-__docformat__ = '''google'''
-__date__ = '''08-02-2023'''
-__copyright__ = '''Copyright 2023, Costas Tyfoxylos'''
-__credits__ = ["Costas Tyfoxylos", "Yorick Hoorneman"]
-__license__ = '''MIT'''
-__maintainer__ = '''Costas Tyfoxylos'''
-__email__ = '''<TO_BE_FILLED_IN>'''
-__status__ = '''Development'''  # "Prototype", "Development", "Production".
+__author__ = """Costas Tyfoxylos <TO_BE_FILLED_IN>"""
+__docformat__ = """google"""
+__date__ = """08-02-2023"""
+__copyright__ = """Copyright 2023, Costas Tyfoxylos"""
+__credits__ = ['Costas Tyfoxylos', 'Yorick Hoorneman']
+__license__ = """MIT"""
+__maintainer__ = """Costas Tyfoxylos"""
+__email__ = """<TO_BE_FILLED_IN>"""
+__status__ = """Development"""  # "Prototype", "Development", "Production".
 
 
 class Stream:
@@ -149,8 +147,7 @@ class Blob:
         """
         if not chunks:
             return False
-        conditions = [chunks[-1].id == b'ENDM',
-                      chunks[-1].payload == b'OK']
+        conditions = [chunks[-1].id == b'ENDM', chunks[-1].payload == b'OK']
         return all(conditions)
 
     @property
@@ -233,7 +230,7 @@ class EncryptManager:
         # Try AES256 auto-decryption as a last resort
         try:
             decrypted = EncryptManager.decrypt_aes256_auto(data, encryption_key)
-            return decrypted.decode("utf-8")
+            return decrypted.decode('utf-8')
         except Exception:
             pass
 
@@ -255,18 +252,18 @@ class EncryptManager:
 
         """
         if isinstance(data, (bytes, bytearray)):
-            data_str = data.decode("utf-8", errors="ignore")
+            data_str = data.decode('utf-8', errors='ignore')
         else:
             data_str = data
 
-        if not (data_str.startswith("!") and "|" in data_str):
+        if not (data_str.startswith('!') and '|' in data_str):
             return None
 
         if encryption_key is None:
-            raise TypeError("Base64-AES need a key")
+            raise TypeError('Base64-AES need a key')
 
         try:
-            iv_b64, cipher_b64 = data_str[1:].split("|", 1)
+            iv_b64, cipher_b64 = data_str[1:].split('|', 1)
 
             iv = b64decode(iv_b64)
             cipher = b64decode(cipher_b64)
@@ -280,7 +277,7 @@ class EncryptManager:
             return decoded
 
         except Exception:
-            raise TypeError(f"Data is not Base64-AES: {data}") from None
+            raise TypeError(f'Data is not Base64-AES: {data}') from None
 
     @staticmethod
     def decode_hex(data):
@@ -333,7 +330,7 @@ class EncryptManager:
 
         """
         decrypted = EncryptManager.try_decode(payload, encryption_key)
-        regex_match = br'^LastPassPrivateKey<(?P<hex_key>.*)>LastPassPrivateKey$'
+        regex_match = rb'^LastPassPrivateKey<(?P<hex_key>.*)>LastPassPrivateKey$'
         hex_key = re.match(regex_match, decrypted).group('hex_key')
         rsa_key = RSA.importKey(EncryptManager.try_decode(hex_key, encryption_key))
         rsa_key.dmp1 = rsa_key.d % (rsa_key.p - 1)
@@ -450,7 +447,7 @@ class EncryptManager:
             bytes: Byte string
 
         """
-        return data[0:-ord(data[-1:])]
+        return data[0 : -ord(data[-1:])]
 
     @staticmethod
     def _pad_pkcs5_data(data: bytes, block_size: int = 16) -> bytes:
@@ -493,6 +490,7 @@ class EncryptManager:
             return ''
         iv = EncryptManager.create_random_iv()
         encrypted_attribute = EncryptManager.encrypt_aes256_cbc(iv, payload.encode(), encryption_key)
-        url_encoded_data = urllib.parse.quote(f'{b64encode(iv).decode("utf-8")}'
-                                              f'|{b64encode(encrypted_attribute).decode("utf-8")}', safe='')
+        url_encoded_data = urllib.parse.quote(
+            f'{b64encode(iv).decode("utf-8")}|{b64encode(encrypted_attribute).decode("utf-8")}', safe=''
+        )
         return f'!{url_encoded_data}'

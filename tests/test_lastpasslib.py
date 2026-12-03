@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 # File: test_lastpasslib.py
 #
 # Copyright 2023 Costas Tyfoxylos
@@ -29,21 +28,19 @@ import pytest
 
 from lastpasslib.encryption import EncryptManager
 
-__author__ = '''Costas Tyfoxylos <TO_BE_FILLED_IN>'''
-__docformat__ = '''google'''
-__date__ = '''08-02-2023'''
-__copyright__ = '''Copyright 2023, Costas Tyfoxylos'''
+__author__ = """Costas Tyfoxylos <TO_BE_FILLED_IN>"""
+__docformat__ = """google"""
+__date__ = """08-02-2023"""
+__copyright__ = """Copyright 2023, Costas Tyfoxylos"""
 __credits__ = ['Costas Tyfoxylos', 'Yorick Hoorneman']
-__license__ = '''MIT'''
-__maintainer__ = '''Costas Tyfoxylos'''
-__email__ = '''<TO_BE_FILLED_IN>'''
-__status__ = '''Development'''  # "Prototype", "Development", "Production".
+__license__ = """MIT"""
+__maintainer__ = """Costas Tyfoxylos"""
+__email__ = """<TO_BE_FILLED_IN>"""
+__status__ = """Development"""  # "Prototype", "Development", "Production".
 
 CLEAR_TEXT = b'this is a test text to encode.'
 HEX_ENCODED = b'7468697320697320612074657374207465787420746f20656e636f64652e'
-AES256_CBC_ENCRYPTED = (
-    b"\x01\x07\xb1\xec-i\xba\xe3\xfan\x11\x98S\xd5\xa0\xf3y\xdb\xce{%\x16\x14\x91'\x02Gc\x1b\xe9mj"
-)
+AES256_CBC_ENCRYPTED = b"\x01\x07\xb1\xec-i\xba\xe3\xfan\x11\x98S\xd5\xa0\xf3y\xdb\xce{%\x16\x14\x91'\x02Gc\x1b\xe9mj"
 AES256_ECB_ENCRYPTED = b'\x93X\xd6\xd8\x83\x8a\x1f:\xae\xcf\xd0\xa6\xae\xa9c\x00@\x19,?/\xb0p\x97a7,\x15\xa8\xebHZ'
 IV = b'1234567898765432'
 ENCRYPTION_KEY = b'OR5T^[s_mZQ6$fRe{Tx)W[D$j;|+og&%'

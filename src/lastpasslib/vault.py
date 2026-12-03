@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 # File: vault.py
 #
 # Copyright 2023 Costas Tyfoxylos
@@ -23,44 +22,43 @@
 #  DEALINGS IN THE SOFTWARE.
 #
 
-"""
-Main code for vault.
+"""Main code for vault.
 
 .. _Google Python Style Guide:
    https://google.github.io/styleguide/pyguide.html
 
 """
 
-from collections import defaultdict
-from dataclasses import dataclass
 import json
 import logging
 import re
 import time
-from hashlib import sha256, pbkdf2_hmac
+from binascii import hexlify
+from collections import defaultdict
+from dataclasses import dataclass
+from hashlib import pbkdf2_hmac, sha256
 from pathlib import Path
 
 from Crypto.Cipher import PKCS1_OAEP
-from binascii import hexlify
 
-from .datamodels import Folder, FolderMetadata, NeverUrl, EquivalentDomain, SharedFolder, UrlRule
-from .dataschemas import SecretSchema, SharedFolderSchema, AttachmentSchema
+from .datamodels import EquivalentDomain, Folder, FolderMetadata, NeverUrl, SharedFolder, UrlRule
+from .dataschemas import AttachmentSchema, SecretSchema, SharedFolderSchema
 from .encryption import Blob, EncryptManager, Stream
-from .secrets import Password, SECRET_NOTE_CLASS_MAPPING, Attachment, Custom, FolderEntry
+from .secrets import SECRET_NOTE_CLASS_MAPPING, Attachment, Custom, FolderEntry, Password
 
 LOGGER_BASENAME = 'vault'
 LOGGER = logging.getLogger(LOGGER_BASENAME)
 LOGGER.addHandler(logging.NullHandler())
 
-__author__ = '''Costas Tyfoxylos <TO_BE_FILLED_IN>'''
-__docformat__ = '''google'''
-__date__ = '''08-02-2023'''
-__copyright__ = '''Copyright 2023, Costas Tyfoxylos'''
-__credits__ = ["Costas Tyfoxylos", "Yorick Hoorneman"]
-__license__ = '''MIT'''
-__maintainer__ = '''Costas Tyfoxylos'''
-__email__ = '''<TO_BE_FILLED_IN>'''
-__status__ = '''Development'''  # "Prototype", "Development", "Production".
+__author__ = """Costas Tyfoxylos <TO_BE_FILLED_IN>"""
+__docformat__ = """google"""
+__date__ = """08-02-2023"""
+__copyright__ = """Copyright 2023, Costas Tyfoxylos"""
+__credits__ = ['Costas Tyfoxylos', 'Yorick Hoorneman']
+__license__ = """MIT"""
+__maintainer__ = """Costas Tyfoxylos"""
+__email__ = """<TO_BE_FILLED_IN>"""
+__status__ = """Development"""  # "Prototype", "Development", "Production".
 
 
 class Vault:
@@ -100,11 +98,7 @@ class Vault:
     @property
     def blob(self):
         if self._blob is None:
-            params = {'mobile': 1,
-                      'b64': 1,
-                      'hash': 0.0,
-                      'hasplugin': '3.0.23',
-                      'requestsrc': 'android'}
+            params = {'mobile': 1, 'b64': 1, 'hash': 0.0, 'hasplugin': '3.0.23', 'requestsrc': 'android'}
             url = f'{self._lastpass.host}/getaccts.php'
             response = self._lastpass.session.get(url, params=params)
             if not response.ok:
@@ -131,18 +125,22 @@ class Vault:
         never_urls = self._get_never_urls(blob, self.key)
         equivalent_domains = self._get_eqdns(blob, self.key)
         url_rules = self._get_url_rules(blob, self.key)
-        secrets, attachments, \
-            folder_entries, shared_folders = self._get_secrets_folders_and_attachments(blob, attachments_data)
+        secrets, attachments, folder_entries, shared_folders = self._get_secrets_folders_and_attachments(
+            blob, attachments_data
+        )
         encryption_key = self.key
-        return DecryptedVault(self._lastpass,
-                              encrypted_username,
-                              attachments,
-                              never_urls,
-                              equivalent_domains,
-                              url_rules, secrets,
-                              encryption_key,
-                              folder_entries,
-                              shared_folders)
+        return DecryptedVault(
+            self._lastpass,
+            encrypted_username,
+            attachments,
+            never_urls,
+            equivalent_domains,
+            url_rules,
+            secrets,
+            encryption_key,
+            folder_entries,
+            shared_folders,
+        )
 
     @staticmethod
     def _get_attribute_payload_data(stream, attributes):
@@ -158,16 +156,16 @@ class Vault:
             return x
 
         # Explicitly check for LastPass encryption signature
-        if x.startswith(b"!"):
+        if x.startswith(b'!'):
             try:
                 decrypted = EncryptManager.decrypt_aes256_auto(x, encryption_key)
-                return decrypted.decode("utf-8")
+                return decrypted.decode('utf-8')
             except Exception:
                 pass  # Fallback to standard decode if decryption fails
 
         # Default to standard UTF-8 for plain text
         try:
-            return x.decode("utf-8")
+            return x.decode('utf-8')
         except (UnicodeDecodeError, AttributeError):
             return x
 
@@ -180,46 +178,57 @@ class Vault:
         stream = Stream(payload)
         secret = SecretSchema()
         data = Vault._get_attribute_payload_data(stream, secret.attributes)
-        data.update(Vault._transform_data_attributes(data,
-                                                     secret.plain_encrypted,
-                                                     EncryptManager.decrypt_aes256_auto,
-                                                     arguments={'encryption_key': encryption_key}))
-        data.update(Vault._transform_data_attributes(data,
-                                                     secret.base_64_encrypted,
-                                                     EncryptManager.decrypt_aes256_auto,
-                                                     arguments={'encryption_key': encryption_key,
-                                                                'base64': True}))
-        data.update(Vault._transform_data_attributes(data,
-                                                     secret.hex_decoded,
-                                                     EncryptManager.try_decode,
-                                                     arguments={"encryption_key": encryption_key}))
+        data.update(
+            Vault._transform_data_attributes(
+                data,
+                secret.plain_encrypted,
+                EncryptManager.decrypt_aes256_auto,
+                arguments={'encryption_key': encryption_key},
+            )
+        )
+        data.update(
+            Vault._transform_data_attributes(
+                data,
+                secret.base_64_encrypted,
+                EncryptManager.decrypt_aes256_auto,
+                arguments={'encryption_key': encryption_key, 'base64': True},
+            )
+        )
+        data.update(
+            Vault._transform_data_attributes(
+                data, secret.hex_decoded, EncryptManager.try_decode, arguments={'encryption_key': encryption_key}
+            )
+        )
 
-        data.update(Vault._transform_data_attributes(data,
-                                                     secret.decoded_attributes,
-                                                     lambda x: Vault._utf8_or_decrypt(x, encryption_key)))
+        data.update(
+            Vault._transform_data_attributes(
+                data, secret.decoded_attributes, lambda x: Vault._utf8_or_decrypt(x, encryption_key)
+            )
+        )
 
-        data.update(Vault._transform_data_attributes(data,
-                                                     secret.boolean_values,
-                                                     lambda x: bool(int(x))))
+        data.update(Vault._transform_data_attributes(data, secret.boolean_values, lambda x: bool(int(x))))
         data['encryption_key'] = encryption_key
         if data.get('is_secure_note'):
             return Vault._parse_secure_note(data)
-        if all([not any([data.get('username'),
-                         data.get('password'),
-                         data.get('name'),
-                         data.get('notes')]),
-                data.get('url') == 'http://group']):
+        if all(
+            [
+                not any([data.get('username'), data.get('password'), data.get('name'), data.get('notes')]),
+                data.get('url') == 'http://group',
+            ]
+        ):
             return FolderEntry, data
         return Password, data
 
-    def _parse_secret(self,  # pylint: disable=too-many-arguments
-                      chunk,
-                      key,
-                      shared_folder,
-                      attachments_data,
-                      attachments,
-                      secrets,
-                      folder_entries):
+    def _parse_secret(
+        self,  # pylint: disable=too-many-arguments
+        chunk,
+        key,
+        shared_folder,
+        attachments_data,
+        attachments,
+        secrets,
+        folder_entries,
+    ):
         class_type, data = self._parse_secret_type(chunk.payload, key)
         secret = class_type(self._lastpass, data, shared_folder)
         if class_type is FolderEntry:
@@ -245,13 +254,9 @@ class Vault:
         for chunk in blob.chunks:
             if chunk.id == b'ACCT':
                 try:
-                    secrets, attachments, folder_entries = self._parse_secret(chunk,
-                                                                              key,
-                                                                              shared_folder,
-                                                                              attachments_data,
-                                                                              attachments,
-                                                                              secrets,
-                                                                              folder_entries)
+                    secrets, attachments, folder_entries = self._parse_secret(
+                        chunk, key, shared_folder, attachments_data, attachments, secrets, folder_entries
+                    )
                 # We want to skip any possible error so the process completes and we gather the errors so they can be
                 # troubleshoot
                 except Exception as ex:  # noqa
@@ -278,13 +283,9 @@ class Vault:
         attributes = ['url', 'exact_host', 'exact_port', 'case_insensitive']
         data = Vault._get_attribute_payload_data(stream, attributes)
         data['url'] = EncryptManager.try_decode(data['url'], key)
-        data.update(Vault._transform_data_attributes(data,
-                                                     attributes,
-                                                     lambda x: x.decode('utf-8')))
+        data.update(Vault._transform_data_attributes(data, attributes, lambda x: x.decode('utf-8')))
         bools = attributes[1:]
-        data.update(Vault._transform_data_attributes(data,
-                                                     bools,
-                                                     lambda x: bool(int(x))))
+        data.update(Vault._transform_data_attributes(data, bools, lambda x: bool(int(x))))
         return UrlRule(**data)
 
     @staticmethod
@@ -297,11 +298,8 @@ class Vault:
         stream = Stream(payload)
         attributes = ['id', 'url']
         data = Vault._get_attribute_payload_data(stream, attributes)
-        data.update(Vault._transform_data_attributes(data,
-                                                     attributes,
-                                                     lambda x: x.decode('utf-8')))
-        return EquivalentDomain(int(data.get('id')),
-                                EncryptManager.try_decode(data.get('url'), key).decode('utf-8'))
+        data.update(Vault._transform_data_attributes(data, attributes, lambda x: x.decode('utf-8')))
+        return EquivalentDomain(int(data.get('id')), EncryptManager.try_decode(data.get('url'), key).decode('utf-8'))
 
     @staticmethod
     def _get_eqdns(blob, key=None):
@@ -313,11 +311,8 @@ class Vault:
         stream = Stream(payload)
         attributes = ['id', 'url']
         data = Vault._get_attribute_payload_data(stream, attributes)
-        data.update(Vault._transform_data_attributes(data,
-                                                     attributes,
-                                                     lambda x: x.decode('utf-8')))
-        return NeverUrl(int(data.get('id')),
-                        EncryptManager.try_decode(data.get('url'), key).decode('utf-8'))
+        data.update(Vault._transform_data_attributes(data, attributes, lambda x: x.decode('utf-8')))
+        return NeverUrl(int(data.get('id')), EncryptManager.try_decode(data.get('url'), key).decode('utf-8'))
 
     @staticmethod
     def _get_never_urls(blob, key=None):
@@ -329,9 +324,7 @@ class Vault:
         stream = Stream(payload)
         attachment = AttachmentSchema()
         data = Vault._get_attribute_payload_data(stream, attachment.attributes)
-        data.update(Vault._transform_data_attributes(data,
-                                                     attachment.decoded_attributes,
-                                                     lambda x: x.decode('utf-8')))
+        data.update(Vault._transform_data_attributes(data, attachment.decoded_attributes, lambda x: x.decode('utf-8')))
         return data
 
     @staticmethod
@@ -349,9 +342,15 @@ class Vault:
             try:
                 transformed_data[attribute] = transformation(value, **arguments)
             except Exception as ex:  # noqa
-                LOGGER.error('Attribute: %s with value: %s by transformation %s\n'
-                             'for secret: %s cannot be transformed because:\n%s\n',
-                             attribute, value, transformation, id_, ex)
+                LOGGER.error(
+                    'Attribute: %s with value: %s by transformation %s\n'
+                    'for secret: %s cannot be transformed because:\n%s\n',
+                    attribute,
+                    value,
+                    transformation,
+                    id_,
+                    ex,
+                )
                 transformed_data[attribute] = value  # Add Default
         return transformed_data
 
@@ -380,8 +379,7 @@ class Vault:
         class_type, key_mapping = Vault._get_class_and_key_mapping(data)
         note_data = {'original_notes': data.get('notes', '')}
         try:
-            valid_lines = [line for line in data.get('notes').split('\n')
-                           if not any([not line, ':' not in line])]
+            valid_lines = [line for line in data.get('notes').split('\n') if not any([not line, ':' not in line])]
             for line in valid_lines:
                 # Split only once so that strings like "Hostname:host.example.com:80" get interpreted correctly
                 key, value = line.split(':', 1)
@@ -400,9 +398,7 @@ class Vault:
         stream = Stream(payload)
         folder = SharedFolderSchema()
         data = Vault._get_attribute_payload_data(stream, folder.attributes)
-        data.update(Vault._transform_data_attributes(data,
-                                                     folder.hex_decoded,
-                                                     EncryptManager.try_decode))
+        data.update(Vault._transform_data_attributes(data, folder.hex_decoded, EncryptManager.try_decode))
         key = data.get('key')
         # Shared folder encryption key might come already in pre-decrypted form,
         # where it's only AES encrypted with the regular encryption key.
@@ -415,9 +411,7 @@ class Vault:
         key = EncryptManager.try_decode(hex_key, encryption_key)
         data['key'] = key
         data['name'] = EncryptManager.decrypt_aes256_auto(data.get('encrypted_name'), key, base64=True).decode('utf-8')
-        data.update(Vault._transform_data_attributes(data,
-                                                     folder.decoded_attributes,
-                                                     lambda x: x.decode('utf-8')))
+        data.update(Vault._transform_data_attributes(data, folder.decoded_attributes, lambda x: x.decode('utf-8')))
         return data
 
     def refresh(self):
@@ -450,18 +444,19 @@ class Vault:
 
 @dataclass
 class DecryptedVault:
-
-    def __init__(self,  # pylint: disable=too-many-arguments
-                 lastpass_instance,
-                 encrypted_username,
-                 attachments,
-                 never_urls,
-                 equivalent_domains,
-                 url_rules,
-                 secrets,
-                 encryption_key,
-                 folder_entries,
-                 shared_folders):
+    def __init__(
+        self,  # pylint: disable=too-many-arguments
+        lastpass_instance,
+        encrypted_username,
+        attachments,
+        never_urls,
+        equivalent_domains,
+        url_rules,
+        secrets,
+        encryption_key,
+        folder_entries,
+        shared_folders,
+    ):
         self._logger = logging.getLogger(f'{LOGGER_BASENAME}.{self.__class__.__name__}')
         self._lastpass = lastpass_instance
         self.encrypted_username = encrypted_username
@@ -502,11 +497,7 @@ class DecryptedVault:
         """
         if self._folders is None:
             root_folder_data, folders_data = self._parse_folder_groups(self.secrets)
-            root_folder = Folder('\\',
-                                 ('\\',),
-                                 id=None,
-                                 encryption_key=self.encryption_key,
-                                 is_personal=True)
+            root_folder = Folder('\\', ('\\',), id=None, encryption_key=self.encryption_key, is_personal=True)
             root_folder.secrets.extend(root_folder_data.get('\\'))
             all_folders = [root_folder]
             all_folders.extend(self._get_folder_objects(folders_data, root_folder))
@@ -538,14 +529,14 @@ class DecryptedVault:
                 is_personal = True
                 group_id = secret.group_id
             if secret.shared_folder:
-                split_path = (tuple([secret.shared_folder.shared_name] + secret.group.split('\\'))
-                              if secret.group else tuple([secret.shared_folder.shared_name]))
+                split_path = (
+                    tuple([secret.shared_folder.shared_name] + secret.group.split('\\'))
+                    if secret.group
+                    else tuple([secret.shared_folder.shared_name])
+                )
                 is_personal = False
                 group_id = secret.shared_folder.id
-            folder_metadata = FolderMetadata(split_path,
-                                             group_id,
-                                             secret.encryption_key,
-                                             is_personal=is_personal)
+            folder_metadata = FolderMetadata(split_path, group_id, secret.encryption_key, is_personal=is_personal)
             folders_data[folder_metadata].append(secret)
         return root_folder_data, folders_data
 
@@ -561,27 +552,30 @@ class DecryptedVault:
             The parent folder of the mentioned folder if a match is found, else None.
 
         """
-        return next((parent_folder for parent_folder in folders
-                     if tuple(folder.path[:-1]) == parent_folder.path), None)  # noqa
+        return next((parent_folder for parent_folder in folders if tuple(folder.path[:-1]) == parent_folder.path), None)  # noqa
 
     @staticmethod
     def _get_folder_objects(secrets_by_path, root_folder=None):
         folder_objects = []
         for folder_metadata, secrets in sorted(secrets_by_path.items()):
-            folder = Folder(folder_metadata.path[-1],
-                            folder_metadata.path,
-                            folder_metadata.id,
-                            folder_metadata.encryption_key,
-                            is_personal=folder_metadata.is_personal)
+            folder = Folder(
+                folder_metadata.path[-1],
+                folder_metadata.path,
+                folder_metadata.id,
+                folder_metadata.encryption_key,
+                is_personal=folder_metadata.is_personal,
+            )
             folder.add_secrets(secrets)
             if len(folder.path) > 1:
                 folder_parent = DecryptedVault._get_parent_folder(folder, folder_objects)
                 if not folder_parent:
-                    folder_parent = Folder(folder.path[-2],
-                                           tuple(folder.path[:-1]),
-                                           id=None,
-                                           encryption_key=folder.encryption_key,
-                                           is_personal=folder_metadata.is_personal)
+                    folder_parent = Folder(
+                        folder.path[-2],
+                        tuple(folder.path[:-1]),
+                        id=None,
+                        encryption_key=folder.encryption_key,
+                        is_personal=folder_metadata.is_personal,
+                    )
                     folder_grandparent = DecryptedVault._get_parent_folder(folder_parent, folder_objects)
                     if folder_grandparent:
                         folder_grandparent.add_folder(folder_parent)

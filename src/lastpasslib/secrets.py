@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 # File: secrets.py
 #
 # Copyright 2023 Costas Tyfoxylos
@@ -23,8 +22,7 @@
 #  DEALINGS IN THE SOFTWARE.
 #
 
-"""
-Main code for secrets.
+"""Main code for secrets.
 
 .. _Google Python Style Guide:
    https://google.github.io/styleguide/pyguide.html
@@ -32,34 +30,35 @@ Main code for secrets.
 """
 
 import base64
-from dataclasses import dataclass
-from functools import partial
 import logging
 import time
+import urllib
 from copy import copy
+from dataclasses import dataclass
 from datetime import datetime
+from functools import partial
 from pathlib import Path
+
 from dateutil.parser import parse
 
 from lastpasslib.lastpasslibexceptions import RemoteCommandInvalidResult, UnknownAccountID
 
 from .configuration import LASTPASS_VERSION, Configurations
 from .encryption import EncryptManager
-import urllib
 
 LOGGER_BASENAME = 'secrets'
 LOGGER = logging.getLogger(LOGGER_BASENAME)
 LOGGER.addHandler(logging.NullHandler())
 
-__author__ = '''Costas Tyfoxylos <TO_BE_FILLED_IN>'''
-__docformat__ = '''google'''
-__date__ = '''08-02-2023'''
-__copyright__ = '''Copyright 2023, Costas Tyfoxylos'''
-__credits__ = ["Costas Tyfoxylos", "Yorick Hoorneman"]
-__license__ = '''MIT'''
-__maintainer__ = '''Costas Tyfoxylos'''
-__email__ = '''<TO_BE_FILLED_IN>'''
-__status__ = '''Development'''  # "Prototype", "Development", "Production".
+__author__ = """Costas Tyfoxylos <TO_BE_FILLED_IN>"""
+__docformat__ = """google"""
+__date__ = """08-02-2023"""
+__copyright__ = """Copyright 2023, Costas Tyfoxylos"""
+__credits__ = ['Costas Tyfoxylos', 'Yorick Hoorneman']
+__license__ = """MIT"""
+__maintainer__ = """Costas Tyfoxylos"""
+__email__ = """<TO_BE_FILLED_IN>"""
+__status__ = """Development"""  # "Prototype", "Development", "Production".
 
 
 @dataclass
@@ -77,7 +76,7 @@ class History:
 
     def __str__(self):
         attributes = ['date', 'person', 'value']
-        values = "\n".join([f'{attribute}: {getattr(self, attribute)}' for attribute in attributes])
+        values = '\n'.join([f'{attribute}: {getattr(self, attribute)}' for attribute in attributes])
         return f'{values}\n\n'
 
 
@@ -182,7 +181,7 @@ class Secret:
     def full_path(self):
         """The full path of where the secret is stored."""
         if self._shared_folder:
-            return fr'{self._shared_folder.shared_name}\{self.group}' if self.group else self._shared_folder.shared_name
+            return rf'{self._shared_folder.shared_name}\{self.group}' if self.group else self._shared_folder.shared_name
         return self.group if self.group else ''
 
     @property
@@ -281,9 +280,9 @@ class Secret:
             'delete': '1',
             'encuser': self._lastpass.encrypted_username,
             'requesthash': self._lastpass.encrypted_username,
-            'sentms': f"{time.time_ns() // 1_000_000}",
+            'sentms': f'{time.time_ns() // 1_000_000}',
             'token': self._lastpass.token,
-            'sharedfolderid': self._shared_folder.id if self._shared_folder else ''
+            'sharedfolderid': self._shared_folder.id if self._shared_folder else '',
         }
         response = self._lastpass.session.post(url, data=data, timeout=5)
         if not response.ok:
@@ -291,8 +290,9 @@ class Secret:
             return False
         self._lastpass.decrypted_vault.delete_secret_by_id(self.id)
         folder_id = self.shared_folder.id if self.shared_folder else self.group_id
-        self._logger.info(f'Deleted {self.type.lower()} name: "{self.name}" '
-                          f'group: "{self.group}" folder id: "{folder_id}".')
+        self._logger.info(
+            f'Deleted {self.type.lower()} name: "{self.name}" group: "{self.group}" folder id: "{folder_id}".'
+        )
         return True
 
     def move_to_folder(self, folder_path: str):
@@ -305,8 +305,9 @@ class Secret:
             bool: True at success, False at failure.
 
         """
-        escaped_path = folder_path if '\\\\' in repr(folder_path) \
-            else folder_path.encode('unicode_escape').decode('utf-8')
+        escaped_path = (
+            folder_path if '\\\\' in repr(folder_path) else folder_path.encode('unicode_escape').decode('utf-8')
+        )
         if self.full_path == escaped_path:
             self._logger.info(f'Secret "{self.name}" is already in the desired folder "{escaped_path}"')
             return False
@@ -326,7 +327,7 @@ class Secret:
             'password0': encrypt_and_encode(self.password),
             'reportname': self.name if self.name else '',
             'requesthash': urllib.parse.quote(self._lastpass.encrypted_username, safe=''),
-            'sentms': f"{time.time_ns() // 1_000_000}",
+            'sentms': f'{time.time_ns() // 1_000_000}',
             'sharedfolderid': '' if destination_base_folder.is_personal else destination_base_folder.id,
             'todelete': urllib.parse.quote(self.id, safe='') if self.id else '',
             'token': urllib.parse.quote(self._lastpass.csrf_token, safe=''),
@@ -339,13 +340,15 @@ class Secret:
         if self.shared_folder is not None:
             payload['origsharedfolderid'] = self.shared_folder.id
         headers = {'content-type': 'application/x-www-form-urlencoded'}
-        payload_string = "&".join([f'{key}={value}' for key, value in payload.items()])
+        payload_string = '&'.join([f'{key}={value}' for key, value in payload.items()])
         url = self._lastpass.api_endpoint
         response = self._lastpass.session.post(url, headers=headers, data=payload_string)
         parsed_response = self._lastpass._validate_authentication_response(response)  # pylint: disable=protected-access
         if getattr(parsed_response, 'attrib', {}).get('rc') != 'OK':
-            self._logger.error(f'Failed to move secret "{self.name}" from "{self.full_path}"'
-                               f'to "{escaped_path}. Error: {parsed_response}"')
+            self._logger.error(
+                f'Failed to move secret "{self.name}" from "{self.full_path}"'
+                f'to "{escaped_path}. Error: {parsed_response}"'
+            )
             raise RemoteCommandInvalidResult
         secret_id_ = parsed_response.find('result').attrib.get('aid')
         if not secret_id_:
@@ -371,10 +374,7 @@ class Secret:
             return []
         if self._shared_to_people is None:
             url = f'{self._lastpass.host}/getSentShareInfo.php'
-            data = {'aid': self.id,
-                    'lpversion': LASTPASS_VERSION,
-                    'method': 'cr',
-                    'token': self._lastpass.token}
+            data = {'aid': self.id, 'lpversion': LASTPASS_VERSION, 'method': 'cr', 'token': self._lastpass.token}
             response = self._lastpass.session.post(url, data=data)
             response.raise_for_status()
             sent = response.json().get('sent')
@@ -382,8 +382,9 @@ class Secret:
                 return []
             action_attributes = ['companyUserName', 'date', 'email', 'give', 'sharedate', 'state', 'uid']
             actions = sent.get(self.id)
-            self._shared_to_people = [ShareAction(*[action.get(attribute) for attribute in action_attributes])
-                                      for action in actions]
+            self._shared_to_people = [
+                ShareAction(*[action.get(attribute) for attribute in action_attributes]) for action in actions
+            ]
         return self._shared_to_people
 
     @property
@@ -393,7 +394,6 @@ class Secret:
 
 
 class FolderEntry(Secret):
-
     @property
     def name(self):
         return self.group
@@ -478,9 +478,9 @@ class Password(Secret):
         decrypted_entries = []
         for entry in response.json().get('history', []):
             new = copy(entry)
-            value = EncryptManager.decrypt_aes256_auto(entry.get('value').encode('utf-8'),
-                                                       self.encryption_key,
-                                                       base64=True)
+            value = EncryptManager.decrypt_aes256_auto(
+                entry.get('value').encode('utf-8'), self.encryption_key, base64=True
+            )
             try:
                 new['value'] = value.decode('utf-8')
             except UnicodeDecodeError:
@@ -525,11 +525,13 @@ class SecureNote(Secret):
         """History of the secure note edits if any."""
         if self._history is None:
             url = f'{self._lastpass.host}/getNoteHist.php'
-            data = {'aid': self.id,
-                    'sharedfolderid': self.shared_folder.id if self.shared_folder else '',
-                    'lpversion': LASTPASS_VERSION,
-                    'method': 'cr',
-                    'token': self._lastpass.token}
+            data = {
+                'aid': self.id,
+                'sharedfolderid': self.shared_folder.id if self.shared_folder else '',
+                'lpversion': LASTPASS_VERSION,
+                'method': 'cr',
+                'token': self._lastpass.token,
+            }
             response = self._lastpass.session.post(url, data=data)
             if not response.ok:
                 response.raise_for_status()
@@ -541,9 +543,9 @@ class SecureNote(Secret):
                         info[attribute] = entry[index]
                     except IndexError:
                         info[attribute] = ''
-                info['value'] = EncryptManager.decrypt_aes256_auto(info.get('value').encode('utf-8'),
-                                                                   self.encryption_key,
-                                                                   base64=True)
+                info['value'] = EncryptManager.decrypt_aes256_auto(
+                    info.get('value').encode('utf-8'), self.encryption_key, base64=True
+                )
                 result.append(History(**info))
             self._history = result
         return self._history
@@ -552,59 +554,65 @@ class SecureNote(Secret):
 class Address(SecureNote):
     """Models an Address secure note."""
 
-    attribute_mapping = {'Language': 'language',
-                         'Title': 'title',
-                         'First Name': 'first_name',
-                         'Middle Name': 'middle_name',
-                         'Last Name': 'last_name',
-                         'Username': 'username',
-                         'Gender': 'gender',
-                         'Birthday': 'birthday',
-                         'Company': 'company',
-                         'Address 1': 'address_1',
-                         'Address 2': 'address_2',
-                         'Address 3': 'address_3',
-                         'City / Town': 'city_town',
-                         'County': 'country',
-                         'State': 'state',
-                         'Zip / Postal Code': 'zip_postal_code',
-                         'Country': 'country',
-                         'Timezone': 'timezone',
-                         'Email Address': 'email_address',
-                         'Phone': 'phone',
-                         'Evening Phone': 'evening_phone',
-                         'Mobile Phone': 'mobile_phone',
-                         'Fax': 'fax',
-                         'Notes': 'notes'}
+    attribute_mapping = {
+        'Language': 'language',
+        'Title': 'title',
+        'First Name': 'first_name',
+        'Middle Name': 'middle_name',
+        'Last Name': 'last_name',
+        'Username': 'username',
+        'Gender': 'gender',
+        'Birthday': 'birthday',
+        'Company': 'company',
+        'Address 1': 'address_1',
+        'Address 2': 'address_2',
+        'Address 3': 'address_3',
+        'City / Town': 'city_town',
+        'County': 'country',
+        'State': 'state',
+        'Zip / Postal Code': 'zip_postal_code',
+        'Country': 'country',
+        'Timezone': 'timezone',
+        'Email Address': 'email_address',
+        'Phone': 'phone',
+        'Evening Phone': 'evening_phone',
+        'Mobile Phone': 'mobile_phone',
+        'Fax': 'fax',
+        'Notes': 'notes',
+    }
 
 
 class BankAccount(SecureNote):
     """Models a Bank Account secure note."""
 
-    attribute_mapping = {'Language': 'language',
-                         'Bank Name': 'bank_name',
-                         'Account Type': 'account_type',
-                         'Routing Number': 'routing_number',
-                         'Account Number': 'accounting_number',
-                         'SWIFT Code': 'swift_code',
-                         'IBAN Number': 'iban_number',
-                         'Pin': 'pin',
-                         'Branch Address': 'branch_address',
-                         'Branch Phone': 'branch_phone',
-                         'Notes': 'notes'}
+    attribute_mapping = {
+        'Language': 'language',
+        'Bank Name': 'bank_name',
+        'Account Type': 'account_type',
+        'Routing Number': 'routing_number',
+        'Account Number': 'accounting_number',
+        'SWIFT Code': 'swift_code',
+        'IBAN Number': 'iban_number',
+        'Pin': 'pin',
+        'Branch Address': 'branch_address',
+        'Branch Phone': 'branch_phone',
+        'Notes': 'notes',
+    }
 
 
 class CreditCard(SecureNote):
     """Models a Credit Card secure note."""
 
-    attribute_mapping = {'Language': 'language',
-                         'Name on Card': 'name_on_card',
-                         'Type': 'type',
-                         'Number': 'number',
-                         'Security Code': 'security_code',
-                         'Start Date': 'start_date',
-                         'Expiration Date': 'expiration_date',
-                         'Notes': 'notes'}
+    attribute_mapping = {
+        'Language': 'language',
+        'Name on Card': 'name_on_card',
+        'Type': 'type',
+        'Number': 'number',
+        'Security Code': 'security_code',
+        'Start Date': 'start_date',
+        'Expiration Date': 'expiration_date',
+        'Notes': 'notes',
+    }
 
 
 class Custom(SecureNote):
@@ -619,49 +627,55 @@ class Custom(SecureNote):
 class Database(SecureNote):
     """Models a Database secure note."""
 
-    attribute_mapping = {'Language': 'language',
-                         'Type': 'type',
-                         'Hostname': 'hostname',
-                         'Port': 'port',
-                         'Database': 'database',
-                         'Username': 'username',
-                         'Password': 'password',
-                         'SID': 'sid',
-                         'Alias': 'alias',
-                         'Notes': 'notes'}
+    attribute_mapping = {
+        'Language': 'language',
+        'Type': 'type',
+        'Hostname': 'hostname',
+        'Port': 'port',
+        'Database': 'database',
+        'Username': 'username',
+        'Password': 'password',
+        'SID': 'sid',
+        'Alias': 'alias',
+        'Notes': 'notes',
+    }
 
 
 class DriverLicense(SecureNote):
     """Models a Driver license secure note."""
 
-    attribute_mapping = {'Language': 'language',
-                         'Number': 'number',
-                         'Expiration Date': 'expiration_date',
-                         'License Class': 'license_class',
-                         'Name': 'name',
-                         'Address': 'address',
-                         'City / Town': 'city_town',
-                         'State': 'state',
-                         'ZIP / Postal Code': 'zip_postal_code',
-                         'Country': 'country',
-                         'Date of Birth': 'date_of_birth',
-                         'Sex': 'sex',
-                         'Height': 'height',
-                         'Notes': 'notes'}
+    attribute_mapping = {
+        'Language': 'language',
+        'Number': 'number',
+        'Expiration Date': 'expiration_date',
+        'License Class': 'license_class',
+        'Name': 'name',
+        'Address': 'address',
+        'City / Town': 'city_town',
+        'State': 'state',
+        'ZIP / Postal Code': 'zip_postal_code',
+        'Country': 'country',
+        'Date of Birth': 'date_of_birth',
+        'Sex': 'sex',
+        'Height': 'height',
+        'Notes': 'notes',
+    }
 
 
 class EmailAccount(SecureNote):
     """Models a Email Account secure note."""
 
-    attribute_mapping = {'Language': 'language',
-                         'Username': 'username',
-                         'Password': 'password',
-                         'Server': 'server',
-                         'Port': 'port',
-                         'Type': 'type',
-                         'SMTP Server': 'smtp_server',
-                         'SMTP Port': 'smtp_port',
-                         'Notes': 'notes'}
+    attribute_mapping = {
+        'Language': 'language',
+        'Username': 'username',
+        'Password': 'password',
+        'Server': 'server',
+        'Port': 'port',
+        'Type': 'type',
+        'SMTP Server': 'smtp_server',
+        'SMTP Port': 'smtp_port',
+        'Notes': 'notes',
+    }
 
 
 class Generic(SecureNote):
@@ -677,152 +691,166 @@ class Generic(SecureNote):
 class HealthInsurance(SecureNote):
     """Models a Health Insurance secure note."""
 
-    attribute_mapping = {'Language': 'language',
-                         'Company': 'company',
-                         'Company Phone': 'company_phone',
-                         'Policy Type': 'policy_type',
-                         'Policy Number': 'policy_number',
-                         'Group ID': 'insurance_group_id',
-                         'Member Name': 'member_name',
-                         'Member ID': 'member_id',
-                         'Physician Name': 'physician_name',
-                         'Physician Phone': 'physician_phone',
-                         'Physician Address': 'physician_address',
-                         'Co-pay': 'co_pay',
-                         'Notes': 'notes'}
+    attribute_mapping = {
+        'Language': 'language',
+        'Company': 'company',
+        'Company Phone': 'company_phone',
+        'Policy Type': 'policy_type',
+        'Policy Number': 'policy_number',
+        'Group ID': 'insurance_group_id',
+        'Member Name': 'member_name',
+        'Member ID': 'member_id',
+        'Physician Name': 'physician_name',
+        'Physician Phone': 'physician_phone',
+        'Physician Address': 'physician_address',
+        'Co-pay': 'co_pay',
+        'Notes': 'notes',
+    }
 
 
 class InstantMessenger(SecureNote):
     """Models a Instant Messenger secure note."""
 
-    attribute_mapping = {'Language': 'language',
-                         'Type': 'type',
-                         'Username': 'username',
-                         'Password': 'password',
-                         'Server': 'server',
-                         'Port': 'port',
-                         'Notes': 'notes'}
+    attribute_mapping = {
+        'Language': 'language',
+        'Type': 'type',
+        'Username': 'username',
+        'Password': 'password',
+        'Server': 'server',
+        'Port': 'port',
+        'Notes': 'notes',
+    }
 
 
 class Membership(SecureNote):
     """Models a Membership secure note."""
 
-    attribute_mapping = {'Language': 'language',
-                         'Organization': 'organization',
-                         'Membership Number': 'membership_number',
-                         'Member Name': 'member_name',
-                         'Start Date': 'start_date',
-                         'Expiration Date': 'expiration_date',
-                         'Website': 'website',
-                         'Telephone': 'telephone',
-                         'Password': 'password',
-                         'Notes': 'notes'}
+    attribute_mapping = {
+        'Language': 'language',
+        'Organization': 'organization',
+        'Membership Number': 'membership_number',
+        'Member Name': 'member_name',
+        'Start Date': 'start_date',
+        'Expiration Date': 'expiration_date',
+        'Website': 'website',
+        'Telephone': 'telephone',
+        'Password': 'password',
+        'Notes': 'notes',
+    }
 
 
 class Passport(SecureNote):
     """Models a Passport secure note."""
 
-    attribute_mapping = {'Language': 'language',
-                         'Type': 'type',
-                         'Name': 'name',
-                         'Country': 'country',
-                         'Number': 'number',
-                         'Sex': 'sex',
-                         'Nationality': 'nationality',
-                         'Issuing Authority': 'issuing_authority',
-                         'Date of Birth': 'date_of_birth',
-                         'Issued Date': 'issued_date',
-                         'Expiration Date': 'expiration_date',
-                         'Notes': 'notes'}
+    attribute_mapping = {
+        'Language': 'language',
+        'Type': 'type',
+        'Name': 'name',
+        'Country': 'country',
+        'Number': 'number',
+        'Sex': 'sex',
+        'Nationality': 'nationality',
+        'Issuing Authority': 'issuing_authority',
+        'Date of Birth': 'date_of_birth',
+        'Issued Date': 'issued_date',
+        'Expiration Date': 'expiration_date',
+        'Notes': 'notes',
+    }
 
 
 class SshKey(SecureNote):
     """Models a SshKey secure note."""
 
-    attribute_mapping = {'Language': 'language',
-                         'Bit Strength': 'bit_strength',
-                         'Format': 'format',
-                         'Passphrase': 'passphrase',
-                         'Private Key': 'private_key',
-                         'Public Key': 'public_key',
-                         'Hostname': 'hostname',
-                         'Date': 'date',
-                         'Notes': 'notes'}
+    attribute_mapping = {
+        'Language': 'language',
+        'Bit Strength': 'bit_strength',
+        'Format': 'format',
+        'Passphrase': 'passphrase',
+        'Private Key': 'private_key',
+        'Public Key': 'public_key',
+        'Hostname': 'hostname',
+        'Date': 'date',
+        'Notes': 'notes',
+    }
 
 
 class Server(SecureNote):
     """Models a Server secure note."""
 
-    attribute_mapping = {'Language': 'language',
-                         'Hostname': 'hostname',
-                         'Username': 'username',
-                         'Password': 'password',
-                         'Notes': 'notes'}
+    attribute_mapping = {
+        'Language': 'language',
+        'Hostname': 'hostname',
+        'Username': 'username',
+        'Password': 'password',
+        'Notes': 'notes',
+    }
 
 
 class SocialSecurity(SecureNote):
     """Models a SocialSecurity secure note."""
 
-    attribute_mapping = {'Language': 'language',
-                         'Name': 'name',
-                         'Number': 'number',
-                         'Notes': 'notes'}
+    attribute_mapping = {'Language': 'language', 'Name': 'name', 'Number': 'number', 'Notes': 'notes'}
 
 
 class SoftwareLicense(SecureNote):
     """Models a SoftwareLicense secure note."""
 
-    attribute_mapping = {'Language': 'language',
-                         'License Key': 'license_key',
-                         'Licensee': 'licensee',
-                         'Version': 'version',
-                         'Publisher': 'publisher',
-                         'Support Email': 'support_email',
-                         'Website': 'website',
-                         'Price': 'price',
-                         'Purchase Date': 'purchase_date',
-                         'Order Number': 'order_number',
-                         'Number of Licenses': 'number_of_licenses',
-                         'Order Total': 'order_total',
-                         'Notes': 'notes'}
+    attribute_mapping = {
+        'Language': 'language',
+        'License Key': 'license_key',
+        'Licensee': 'licensee',
+        'Version': 'version',
+        'Publisher': 'publisher',
+        'Support Email': 'support_email',
+        'Website': 'website',
+        'Price': 'price',
+        'Purchase Date': 'purchase_date',
+        'Order Number': 'order_number',
+        'Number of Licenses': 'number_of_licenses',
+        'Order Total': 'order_total',
+        'Notes': 'notes',
+    }
 
 
 class WifiPassword(SecureNote):
     """Models a WifiPassword secure note."""
 
-    attribute_mapping = {'Language': 'language',
-                         'SSID': 'ssid',
-                         'Password': 'password',
-                         'Connection Type': 'connection_type',
-                         'Connection Mode': 'connection_mode',
-                         'Authentication': 'authentication',
-                         'Encryption': 'encryption',
-                         'Use 802.1X': 'use_8021x',
-                         'FIPS Mode': 'fips_mode',
-                         'Key Type': 'key_type',
-                         'Protected': 'protected',
-                         'Key Index': 'key_index',
-                         'Notes': 'notes'}
+    attribute_mapping = {
+        'Language': 'language',
+        'SSID': 'ssid',
+        'Password': 'password',
+        'Connection Type': 'connection_type',
+        'Connection Mode': 'connection_mode',
+        'Authentication': 'authentication',
+        'Encryption': 'encryption',
+        'Use 802.1X': 'use_8021x',
+        'FIPS Mode': 'fips_mode',
+        'Key Type': 'key_type',
+        'Protected': 'protected',
+        'Key Index': 'key_index',
+        'Notes': 'notes',
+    }
 
 
-SECRET_NOTE_CLASS_MAPPING = {'Address': Address,
-                             'Bank Account': BankAccount,
-                             'Credit Card': CreditCard,
-                             'Custom': Custom,
-                             'Database': Database,
-                             "Driver's License": DriverLicense,
-                             'Email Account': EmailAccount,
-                             'Generic': Generic,
-                             'Health Insurance': HealthInsurance,
-                             'Instant Messenger': InstantMessenger,
-                             'Membership': Membership,
-                             'Passport': Passport,
-                             'SSH Key': SshKey,
-                             'Server': Server,
-                             'Social Security': SocialSecurity,
-                             'Software License': SoftwareLicense,
-                             'Wi-Fi Password': WifiPassword
-                             }
+SECRET_NOTE_CLASS_MAPPING = {
+    'Address': Address,
+    'Bank Account': BankAccount,
+    'Credit Card': CreditCard,
+    'Custom': Custom,
+    'Database': Database,
+    "Driver's License": DriverLicense,
+    'Email Account': EmailAccount,
+    'Generic': Generic,
+    'Health Insurance': HealthInsurance,
+    'Instant Messenger': InstantMessenger,
+    'Membership': Membership,
+    'Passport': Passport,
+    'SSH Key': SshKey,
+    'Server': Server,
+    'Social Security': SocialSecurity,
+    'Software License': SoftwareLicense,
+    'Wi-Fi Password': WifiPassword,
+}
 
 SECURE_NOTE_TYPES = [obj.__name__ for obj in SECRET_NOTE_CLASS_MAPPING.values()]
 
@@ -872,9 +900,9 @@ class Attachment:
     def filename(self):
         """The filename of the attachment."""
         if self._filename is None:
-            self._filename = EncryptManager.decrypt_aes256_auto(self._data.get('encrypted_filename').encode('utf-8'),
-                                                                self._decryption_key,
-                                                                base64=True).decode('utf-8')
+            self._filename = EncryptManager.decrypt_aes256_auto(
+                self._data.get('encrypted_filename').encode('utf-8'), self._decryption_key, base64=True
+            ).decode('utf-8')
         return self._filename
 
     def _get_remote_content(self):
@@ -893,9 +921,11 @@ class Attachment:
             try:
                 content = content.decode('utf-8')
             except UnicodeDecodeError:
-                LOGGER.warning(f'Could not base64 decode content for attachment {self.filename} '
-                               f'of secret {self.parent_secret.name} although it appears to be a text file. '
-                               f'It is probably a mis-labeled binary file.')
+                LOGGER.warning(
+                    f'Could not base64 decode content for attachment {self.filename} '
+                    f'of secret {self.parent_secret.name} although it appears to be a text file. '
+                    f'It is probably a mis-labeled binary file.'
+                )
                 self._text_mode = False
         return content
 

@@ -1,5 +1,4 @@
 # !/usr/bin/env python
-# -*- coding: utf-8 -*-
 # File: datamodels.py
 #
 # Copyright 2023 Costas Tyfoxylos
@@ -23,8 +22,7 @@
 #  DEALINGS IN THE SOFTWARE.
 #
 
-"""
-Main code for datamodels.
+"""Main code for datamodels.
 
 .. _Google Python Style Guide:
    https://google.github.io/styleguide/pyguide.html
@@ -36,15 +34,15 @@ from typing import Optional
 
 from dateutil.parser import parse
 
-__author__ = '''Costas Tyfoxylos <TO_BE_FILLED_IN>'''
-__docformat__ = '''google'''
-__date__ = '''08-02-2023'''
-__copyright__ = '''Copyright 2023, Costas Tyfoxylos'''
-__credits__ = ["Costas Tyfoxylos", "Yorick Hoorneman"]
-__license__ = '''MIT'''
-__maintainer__ = '''Costas Tyfoxylos'''
-__email__ = '''<TO_BE_FILLED_IN>'''
-__status__ = '''Development'''  # "Prototype", "Development", "Production".
+__author__ = """Costas Tyfoxylos <TO_BE_FILLED_IN>"""
+__docformat__ = """google"""
+__date__ = """08-02-2023"""
+__copyright__ = """Copyright 2023, Costas Tyfoxylos"""
+__credits__ = ['Costas Tyfoxylos', 'Yorick Hoorneman']
+__license__ = """MIT"""
+__maintainer__ = """Costas Tyfoxylos"""
+__email__ = """<TO_BE_FILLED_IN>"""
+__status__ = """Development"""  # "Prototype", "Development", "Production".
 
 
 @dataclass
@@ -77,7 +75,7 @@ class Event:
 
     def __str__(self):
         attributes = ['name', 'name_alternative', 'group', 'date', 'ip', 'reverse', 'action']
-        values = "\n".join([f'{attribute}: {getattr(self, attribute)}' for attribute in attributes])
+        values = '\n'.join([f'{attribute}: {getattr(self, attribute)}' for attribute in attributes])
         return f'{values}\n\n'
 
 
@@ -199,5 +197,5 @@ class SharedFolder:
 
     def __str__(self):
         attributes = ['id', 'name', 'read_only', 'deleted', 'created', 'last_modified', 'sharer']
-        values = "\n".join([f'{attribute}: {getattr(self, attribute)}' for attribute in attributes])
+        values = '\n'.join([f'{attribute}: {getattr(self, attribute)}' for attribute in attributes])
         return f'{values}\n\n'
