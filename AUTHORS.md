@@ -10,7 +10,7 @@ lastpasslib was written by these people up to release 1.2.2:
 
 ## Maintainers
 
-- TO_BE_FILLED_IN
+- TO_BE_FILLED_IN_MAINTAINER
 
 ## Contributors
 

@@ -25,7 +25,7 @@ uv run pypi-attestations verify pypi \
   pypi:lastpasslib-<version>-py3-none-any.whl
 ```
 
-`<repository URL>` is the https URL of this repository (`https://github.com/TO_BE_FILLED_IN/lastpasslib`).
+`<repository URL>` is the https URL of this repository (`https://github.com/TO_BE_FILLED_IN_ORG/lastpasslib`).
 It downloads the file and its attestation from PyPI and checks that the signature is valid, that
 it covers this exact file, and that the signer is a workflow in that repository. Success prints
 `OK:` and the file name; any mismatch fails with the reason.

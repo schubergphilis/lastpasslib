@@ -35,7 +35,7 @@ The [getting started tutorial](docs/tutorials/getting-started.md) walks through 
 
 ## Documentation
 
-Published at <https://TO_BE_FILLED_IN.github.io/lastpasslib/> on every release. Build and open it locally with `./workflow.cmd document`.
+Published at <https://to_be_filled_in_org.github.io/lastpasslib/> on every release. Build and open it locally with `./workflow.cmd document`.
 
 ## Project inspiration
 

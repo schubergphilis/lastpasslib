@@ -12,7 +12,7 @@ authors = [
 ]
 # Who maintains the project now. PyPI shows this as the maintainer.
 maintainers = [
-    {name = "TO_BE_FILLED_IN", email = "to_be_filled_in@bogus.local"},
+    {name = "TO_BE_FILLED_IN_MAINTAINER", email = "to_be_filled_in@bogus.local"},
 ]
 # Spelled to the patch for 3.11, whose current release is the floor (ADR-0060); `.python-version`
 # names the same one, so uv fetches it rather than settling for an older 3.11 on the machine.
@@ -49,12 +49,12 @@ classifiers = [
 # Well-known labels (packaging.python.org/en/latest/specifications/well-known-project-urls/),
 # so PyPI shows each with its own icon. Rendered from the `repository_url` copier answer.
 [project.urls]
-Homepage = "https://TO_BE_FILLED_IN.github.io/lastpasslib/"
-Source = "https://github.com/TO_BE_FILLED_IN/lastpasslib"
-Issues = "https://github.com/TO_BE_FILLED_IN/lastpasslib/issues"
+Homepage = "https://to_be_filled_in_org.github.io/lastpasslib/"
+Source = "https://github.com/TO_BE_FILLED_IN_ORG/lastpasslib"
+Issues = "https://github.com/TO_BE_FILLED_IN_ORG/lastpasslib/issues"
 # `[tool.commitizen] changelog_file`, the file every release updates.
-Changelog = "https://github.com/TO_BE_FILLED_IN/lastpasslib/blob/HEAD/docs/reference/changelog.md"
-Documentation = "https://TO_BE_FILLED_IN.github.io/lastpasslib/"
+Changelog = "https://github.com/TO_BE_FILLED_IN_ORG/lastpasslib/blob/HEAD/docs/reference/changelog.md"
+Documentation = "https://to_be_filled_in_org.github.io/lastpasslib/"
 
 [dependency-groups]
 dev = [

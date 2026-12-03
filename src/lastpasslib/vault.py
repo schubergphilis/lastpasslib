@@ -58,7 +58,7 @@ __date__ = """08-02-2023"""
 __copyright__ = """Copyright 2023, Costas Tyfoxylos"""
 __credits__ = ['Costas Tyfoxylos', 'Yorick Hoorneman']
 __license__ = """MIT"""
-__maintainer__ = """TO_BE_FILLED_IN"""
+__maintainer__ = """TO_BE_FILLED_IN_MAINTAINER"""
 __email__ = """<to_be_filled_in@bogus.local>"""
 __status__ = """Development"""  # "Prototype", "Development", "Production".
 
