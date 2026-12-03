@@ -126,7 +126,7 @@ Docs site config. Sections worth knowing:
 
 ## `workflow.cmd`
 
-Polyglot launcher: the same file runs as a shell script on Unix and a batch file on Windows. Both lines run the vendored Invoke with `uv run python _CI/lib/vendor/bin/invoke --search-root _CI`, passing your arguments through. Don't edit. [The CI tasks architecture](../explanation/the-ci-tasks-architecture.md) explains the dispatch.
+Polyglot launcher: the same file runs as a shell script on Unix and a batch file on Windows. Both sides run the vendored Invoke with `uv run python _CI/lib/vendor/bin/invoke --search-root _CI`, passing your arguments through, or `--list` when you give none. It comes from upstream with the vendored Invoke. Don't edit. [The CI tasks architecture](../explanation/the-ci-tasks-architecture.md) explains the dispatch.
 
 ## `.github/` or `.gitlab-ci.yml`
 

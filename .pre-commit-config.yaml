@@ -4,11 +4,12 @@ default_install_hook_types: [pre-commit, commit-msg, pre-push]
 #
 # Every entry is the command `workflow.cmd` runs, not `workflow.cmd` itself (ADR-0069).
 # pre-commit does not hand an entry to a shell: it reads the first word's shebang and starts
-# that interpreter, so `./workflow.cmd verify` becomes `/bin/sh ./workflow.cmd verify`, which
-# no Windows machine has. `sh -c '…'` works where git put its own sh on PATH, which is a hook
-# started by `git commit` and not a `pre-commit run` typed in PowerShell. `uv` is on PATH
-# wherever the launcher works at all, so these entries run the same on every system and
-# nothing has to be wrapped. An invariant holds each one to the launcher's own line.
+# that interpreter, or execs the file when it has none. `workflow.cmd` has none (ADR-0070), so
+# the kernel refuses it; with `#!/bin/sh` it needed a `/bin/sh` no Windows machine has.
+# `sh -c '…'` works where git put its own sh on PATH, which is a hook started by
+# `git commit` and not a `pre-commit run` typed in PowerShell. `uv` is on PATH wherever the
+# launcher works at all, so these entries run the same on every system and nothing has to
+# be wrapped. An invariant holds each one to the launcher's own line.
 repos:
   - repo: local
     hooks:

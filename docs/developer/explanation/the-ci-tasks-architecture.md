@@ -16,32 +16,45 @@ The deciding factor was vendoring: a fresh clone runs `./workflow.cmd …` immed
 
 ## The polyglot launcher
 
-`workflow.cmd` is a single script that both sh and Windows cmd read as valid — three lines,
-each doing different work depending on who is reading:
+`workflow.cmd` is a single script that both sh and Windows cmd read as valid. It comes from
+[vendored_invoke](https://github.com/schubergphilis/vendored_invoke) with the vendored tree,
+copied in by `maintain.sync-vendor`, and is not edited here:
 
 ```sh
-#!/bin/sh
-: ; exec uv run python _CI/lib/vendor/bin/invoke --search-root _CI "$@"
-@uv run python _CI\lib\vendor\bin\invoke --search-root _CI %*
+: ; unset VIRTUAL_ENV; [ $# -gt 0 ] || set -- --list; exec uv run python _CI/lib/vendor/bin/invoke --search-root _CI "$@"
+@setlocal
+@set "VIRTUAL_ENV="
+@set WORKFLOW_ARGS=%*
+@if not defined WORKFLOW_ARGS set WORKFLOW_ARGS=--list
+@uv run python _CI\lib\vendor\bin\invoke --search-root _CI %WORKFLOW_ARGS%
 ```
 
-The trick is line 2, and it hinges on `:` meaning two different things:
+The trick is line 1, and it hinges on `:` meaning two different things:
 
 - **sh** treats `:` as the do-nothing builtin, runs the rest of the line, and `exec` replaces
-  the shell process — so line 3 is never reached. The Windows line is dead code to sh.
-- **cmd** treats a line starting with `:` as a *label*, so it skips line 2 entirely and falls
-  through to line 3, which carries the backslash paths and `%*` that cmd needs.
+  the shell process, so the lines after it are never reached. They are dead code to sh.
+- **cmd** treats a line starting with `:` as a *label*, so it skips line 1 entirely and runs
+  the rest, which carries the backslash paths and `%*` that cmd needs. `setlocal` keeps what
+  it sets out of the calling shell.
 
-Both routes end up running the same vendored Invoke, with `--search-root _CI` pointing it at
-the task package. uv creates and syncs the virtualenv on the way through; the vendored Invoke
-means there is nothing to install first. No global installs, and no second copy of the
-launcher to keep in step.
+Both sides clear `VIRTUAL_ENV`, so a virtualenv activated for some other project does not make
+uv warn about a mismatch, and both run `--list` when given no arguments, so `./workflow.cmd`
+on its own shows the tasks. Both routes end up running the same vendored Invoke, with
+`--search-root _CI` pointing it at the task package. uv creates and syncs the virtualenv on
+the way through; the vendored Invoke means there is nothing to install first. No global
+installs, and no second copy of the launcher to keep in step.
+
+The file has no shebang ([ADR-0070](https://schubergphilis.github.io/paleofuturistic_python/maintaining/decisions/0070-the-launcher-is-upstreams-and-has-no-shebang.html)). Typed into bash, zsh or sh, and run by the pipelines and
+the template's own matrix through a shell, it falls back to `sh`, which is every way it is
+run. Something that execs it directly, such as Python's `subprocess.run(['./workflow.cmd'])`,
+gets `Exec format error`; run it through a shell instead.
 
 The pre-commit hooks are the one place that runs the launcher's command rather than the
 launcher. pre-commit does not hand an entry to a shell: it reads the shebang of the entry's
-first word and starts that interpreter, so `./workflow.cmd verify` becomes
-`/bin/sh ./workflow.cmd verify`, which runs on macOS, Linux and WSL and fails on Windows
-with `Executable /bin/sh not found`. Wrapping the entry in `sh -c` helps only where git put its
+first word and starts that interpreter, or execs the file itself when there is none. With
+`#!/bin/sh`, `./workflow.cmd verify` became `/bin/sh ./workflow.cmd verify`, which runs on
+macOS, Linux and WSL and fails on Windows with `Executable /bin/sh not found`; without a
+shebang, the kernel refuses the file everywhere. Wrapping the entry in `sh -c` helps only where git put its
 own `sh` on PATH, which is a hook started by `git commit` and not a `pre-commit run` typed in
 PowerShell. So each entry in `.pre-commit-config.yaml` is the launcher's sh line, `uv run
 python _CI/lib/vendor/bin/invoke --search-root _CI`, followed by the task, and `uv` resolves
