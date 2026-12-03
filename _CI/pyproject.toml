@@ -1,0 +1,73 @@
+[project]
+name = 'workflow-tooling'
+version = '0.1.0'
+description = 'A vendored version of invoke that can be used to construct portable development workflows with no dependencies other than a recent version of python.'
+# The floor of every `min_python_version` choice, not this file's own needs. Ruff resolves
+# *this* config for anything under `_CI/` and infers its Python target from here, but the
+# code in `_CI/tasks/` runs on the project's interpreter, which may be 3.11. Claiming 3.12
+# made ruff offer fixes that break those projects, because they need syntax or standard
+# library the project's interpreter does not have. Stating the floor means a suggestion is
+# never newer than the oldest interpreter the generated tooling can run on.
+requires-python = ">=3.11"
+
+[project.optional-dependencies]
+# Content: what `lib/vendor/` holds and, for the template copy, ships to every generated
+# project. The tree is built upstream in schubergphilis/vendored_invoke from this extra and
+# copied in verbatim by the template repository's `maintain.sync-vendor` task; the vendoring
+# toolchain itself runs there, never here. Nothing belongs in this extra that the shipped
+# `_CI/` code does not import.
+vendor = ['invoke']
+
+[tool.ruff]
+# The template's width for this tree, whatever `line_length` the project answered for its own
+# code. Ruff resolves *this* file for anything under `_CI/`, so the shipped modules, written at
+# 120, are checked at 120 and a narrower project width does not fail them on comments nothing
+# rewraps. Pylint reads one width from the project root, which is why its `line-too-long` is off
+# there and ruff's E501 is the width check (ADR-0061). It was 121 once, and a 121-character line
+# duly passed every ruff run and failed the gate on pylint; one checker, one width per tree.
+line-length = 120
+
+[tool.ruff.lint]
+# Everything the root config selects, for two reasons at once. `./workflow.cmd format` runs
+# over `_CI/tasks/` too, and a fix nothing checks is a rewrite nobody sees coming — import
+# order drifted here silently under the old narrower selection until `format` swept the
+# correction into whatever commit came next. And this is the code a templated project's own
+# `src/` is held to the same bar as; a narrower selection here would be a standard this repo
+# does not itself meet. Ruff resolves this file for anything under `_CI/`, so it has to be
+# selected here as well as in the root config — the two lists are kept in step by
+# `test_the_gate_verifies_the_import_order_format_writes`.
+select = ["ALL"]
+ignore = [
+    # Same as the root config, and for the same reasons.
+    "D203",    # one-blank-line-before-class (conflicts with D211)
+    "D213",    # multi-line-summary-second-line (conflicts with D212)
+    "CPY001",  # missing-copyright-notice
+    "COM812",  # missing-trailing-comma (conflicts with the formatter)
+    "Q000",    # bad-quotes-inline-string (conflicts with format.quote-style)
+    "Q003",
+    # Specific to this tree, where the root config's reasoning does not carry over.
+    "T201",    # print — this tree is the CLI's own output; print is the point, not a smell
+    "N999",    # invalid-module-name — `_CI` is a project-wide convention, not a per-file choice
+    # Every `@task` here takes its options as `name: bool = False`, which is what invoke turns
+    # into a `--name` flag — there is no other way to write an optional CLI switch. The root
+    # config keeps these two on because they are a case-by-case call in library code; here
+    # every hit is this one systemic shape, not a call site worth a per-line noqa.
+    "FBT001",  # boolean-type-hint-positional-argument
+    "FBT002",  # boolean-default-value-positional-argument
+    # Every namespace registration ends in `cast(Task, some_task)`, and `Task` is imported
+    # unconditionally at module scope in every file — never deferred to a `TYPE_CHECKING`
+    # block, so there is no forward reference for the quoting this rule wants to protect.
+    # Tried it: ruff's own checker treats the quoted form as a use of the name, but pylint's
+    # unused-import check does not, so quoting `cast('Task', …)` made every such import read
+    # as unused to the other tool this gate also runs. A cast target that genuinely is
+    # TYPE_CHECKING-only would be quoted regardless; this rule just cannot tell the two cases
+    # apart, so it is off rather than wrong half the time.
+    "TC006",   # runtime-cast-value
+]
+
+[tool.ruff.lint.flake8-quotes]
+docstring-quotes = "double"
+
+[tool.ruff.format]
+# The template's, as the width above; `quote_style` governs `src/` and `tests/` (ADR-0061).
+quote-style = "single"

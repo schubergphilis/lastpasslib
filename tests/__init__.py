@@ -1,5 +1,3 @@
-#!/usr/bin/env python
-# -*- coding: utf-8 -*-
 # File: __init__.py
 #
 # Copyright 2023 Costas Tyfoxylos
@@ -23,16 +21,13 @@
 #  DEALINGS IN THE SOFTWARE.
 #
 
-"""
-.. _Google Python Style Guide:
-   https://google.github.io/styleguide/pyguide.html
-"""
+"""Tests for lastpasslib."""
 
-__author__ = '''Costas Tyfoxylos <ctyfoxylos@schubergphilis.com>'''
-__docformat__ = '''google'''
-__date__ = '''08-02-2023'''
-__copyright__ = '''Copyright 2023, Costas Tyfoxylos'''
-__license__ = '''MIT'''
-__maintainer__ = '''Costas Tyfoxylos'''
-__email__ = '''<ctyfoxylos@schubergphilis.com>'''
-__status__ = '''Development'''  # "Prototype", "Development", "Production".
+__author__ = """Costas Tyfoxylos"""
+__docformat__ = """google"""
+__date__ = """08-02-2023"""
+__copyright__ = """Copyright 2023, Costas Tyfoxylos"""
+__license__ = """MIT"""
+__maintainer__ = """TO_BE_FILLED_IN_MAINTAINER"""
+__email__ = """<to_be_filled_in@bogus.local>"""
+__status__ = """Development"""  # "Prototype", "Development", "Production".

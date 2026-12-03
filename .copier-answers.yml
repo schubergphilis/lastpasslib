@@ -1,0 +1,18 @@
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: fff25d7
+_src_path: https://github.com/costastf/paleofuturistic_python
+default_branch: main
+email: to_be_filled_in@bogus.local
+full_name: Costas Tyfoxylos
+git_hosting_service: github
+integrate_pages: true
+license: MIT
+line_length: 120
+max_python_version: '3.15'
+min_python_version: '3.11'
+project_description: A library able to retrieve and decrypt all items in lastpass
+    along with their change history and attachments.
+project_name: lastpasslib
+project_slug: lastpasslib
+quote_style: single
+repository_url: https://github.com/TO_BE_FILLED_IN_ORG/lastpasslib
