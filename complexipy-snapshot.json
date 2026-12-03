@@ -1,0 +1,44 @@
+[
+  {
+    "path": "src/lastpasslib/encryption.py",
+    "file_name": "encryption.py",
+    "functions": [
+      {
+        "name": "EncryptManager::decrypt_aes256_auto",
+        "complexity": 9
+      }
+    ]
+  },
+  {
+    "path": "src/lastpasslib/secrets.py",
+    "file_name": "secrets.py",
+    "functions": [
+      {
+        "name": "Secret::move_to_folder",
+        "complexity": 14
+      },
+      {
+        "name": "SecureNote::history",
+        "complexity": 14
+      }
+    ]
+  },
+  {
+    "path": "src/lastpasslib/vault.py",
+    "file_name": "vault.py",
+    "functions": [
+      {
+        "name": "DecryptedVault::_parse_folder_groups",
+        "complexity": 10
+      },
+      {
+        "name": "Vault::_get_secrets_folders_and_attachments",
+        "complexity": 11
+      },
+      {
+        "name": "DecryptedVault::_get_folder_objects",
+        "complexity": 14
+      }
+    ]
+  }
+]

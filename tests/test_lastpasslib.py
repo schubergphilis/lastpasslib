@@ -1,4 +1,3 @@
-#!/usr/bin/env python
 # File: test_lastpasslib.py
 #
 # Copyright 2023 Costas Tyfoxylos
@@ -28,14 +27,14 @@ import pytest
 
 from lastpasslib.encryption import EncryptManager
 
-__author__ = """Costas Tyfoxylos <TO_BE_FILLED_IN>"""
+__author__ = """Costas Tyfoxylos"""
 __docformat__ = """google"""
 __date__ = """08-02-2023"""
 __copyright__ = """Copyright 2023, Costas Tyfoxylos"""
 __credits__ = ['Costas Tyfoxylos', 'Yorick Hoorneman']
 __license__ = """MIT"""
-__maintainer__ = """Costas Tyfoxylos"""
-__email__ = """<TO_BE_FILLED_IN>"""
+__maintainer__ = """TO_BE_FILLED_IN"""
+__email__ = """<to_be_filled_in@bogus.local>"""
 __status__ = """Development"""  # "Prototype", "Development", "Production".
 
 CLEAR_TEXT = b'this is a test text to encode.'

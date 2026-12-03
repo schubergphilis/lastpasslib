@@ -22,6 +22,8 @@
 #  DEALINGS IN THE SOFTWARE.
 #
 
+# pylint: disable=broad-exception-caught  # legacy debt baseline, see [tool.ruff.lint.per-file-ignores] in pyproject.toml
+
 """Main code for encryption.
 
 .. _Google Python Style Guide:
@@ -45,14 +47,14 @@ from Crypto.Util import number
 from lastpasslib.datamodels import Chunk
 from lastpasslib.lastpasslibexceptions import ServerError
 
-__author__ = """Costas Tyfoxylos <TO_BE_FILLED_IN>"""
+__author__ = """Costas Tyfoxylos"""
 __docformat__ = """google"""
 __date__ = """08-02-2023"""
 __copyright__ = """Copyright 2023, Costas Tyfoxylos"""
 __credits__ = ['Costas Tyfoxylos', 'Yorick Hoorneman']
 __license__ = """MIT"""
-__maintainer__ = """Costas Tyfoxylos"""
-__email__ = """<TO_BE_FILLED_IN>"""
+__maintainer__ = """TO_BE_FILLED_IN"""
+__email__ = """<to_be_filled_in@bogus.local>"""
 __status__ = """Development"""  # "Prototype", "Development", "Production".
 
 

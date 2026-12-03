@@ -1,12 +1,12 @@
 # lastpasslib
 
-[![Version](https://img.shields.io/badge/version-0.0.0-blue)](https://pypi.org/project/lastpasslib/)
+[![Version](https://img.shields.io/badge/version-1.2.2-blue)](https://pypi.org/project/lastpasslib/)
 [![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13%20%7C%203.14%20%7C%203.15-blue?logo=python&logoColor=white)](https://www.python.org)
 [![License](https://img.shields.io/badge/license-MIT-blue)](https://opensource.org/license/mit)
 [![Documentation: Diátaxis](https://img.shields.io/badge/docs-Di%C3%A1taxis-009485?logo=readthedocs&logoColor=white)](https://diataxis.fr/)
-[![Build](https://img.shields.io/badge/build-unknown-lightgrey)](https://github.com/features/actions)
-[![Coverage](https://img.shields.io/badge/coverage-unknown-lightgrey)](https://coverage.readthedocs.io/)
-[![pyscn quality](https://img.shields.io/badge/pyscn-not%20rated-lightgrey)](https://pyscn.ludo-tech.org)
+[![Build](https://github.com/schubergphilis/lastpasslib/actions/workflows/continuous-integration.yaml/badge.svg?branch=main)](https://github.com/schubergphilis/lastpasslib/actions/workflows/continuous-integration.yaml)
+[![Coverage](https://img.shields.io/badge/coverage-39%25-red)](https://coverage.readthedocs.io/)
+[![pyscn quality](https://img.shields.io/badge/pyscn-B-green)](https://pyscn.ludo-tech.org)
 
 A library able to retrieve and decrypt all items in lastpass along with their change history and attachments.
 

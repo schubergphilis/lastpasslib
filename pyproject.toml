@@ -5,8 +5,14 @@ description = "A library able to retrieve and decrypt all items in lastpass alon
 readme = "README.md"
 # Words PyPI's search matches on. Empty until you have some; PyPI shows none rather than junk.
 keywords = []
+# The people who wrote lastpasslib up to 1.2.2. Add yourselves here as you contribute code.
 authors = [
-    {name = "Costas Tyfoxylos", email = "TO_BE_FILLED_IN"},
+    {name = "Costas Tyfoxylos"},
+    {name = "Yorick Hoorneman"},
+]
+# Who maintains the project now. PyPI shows this as the maintainer.
+maintainers = [
+    {name = "TO_BE_FILLED_IN", email = "to_be_filled_in@bogus.local"},
 ]
 # Spelled to the patch for 3.11, whose current release is the floor (ADR-0060); `.python-version`
 # names the same one, so uv fetches it rather than settling for an older 3.11 on the machine.
@@ -186,7 +192,24 @@ convention = "google"
 [tool.ruff.lint.per-file-ignores]
 # Tests assert (S101), may use the plain random module (S311), hold mutable class defaults
 # such as parametrize tables (RUF012) and compare against literal expected values (PLR2004).
-"tests/*.py" = ["S101", "S311", "RUF012", "PLR2004"]
+"tests/*.py" = [
+    "S101", "S311", "RUF012", "PLR2004",
+    # The license header's `# File: <name>.py` line reads as commented-out code.
+    "ERA001",
+]
+# Legacy debt baseline. The package predates this template: it has no type annotations and was
+# linted with prospector, not ruff's ALL. These are the rules it broke when it was ported
+# (52 rules, 647 findings). Fixing N818 or FBT001/FBT002 would change the public API, so
+# those need a major release. Delete a rule from this list once its findings are fixed; new code
+# outside src/lastpasslib is held to the full set.
+"src/lastpasslib/*.py" = [
+    "A003", "ANN001", "ANN003", "ANN201", "ANN202", "ANN204", "ANN205", "B034", "BLE001", "C409",
+    "D100", "D101", "D102", "D105", "D107", "D417", "DTZ006", "DTZ011", "EM101", "EM102",
+    "ERA001", "EXE001", "FBT001", "FBT002", "FLY002", "FURB110", "G004", "ICN001", "N818", "PERF402",
+    "PGH004", "PLR0913", "PLR0917", "PLR2004", "PLR5501", "PTH123", "RET504", "RUF005", "RUF010", "RUF012",
+    "RUF013", "RUF100", "S101", "S110", "S314", "SIM105", "SIM108", "SLF001", "TRY003", "TRY300",
+    "TRY400", "UP045",
+]
 
 [tool.ruff.format]
 # The `quote_style` answer, for `src/` and `tests/`; `_CI/` keeps the template's single
@@ -237,6 +260,23 @@ missing-attribute = "ignore"
 missing-union-attribute = "ignore"
 too-many-positional-arguments = "ignore"
 invalid-argument-type = "ignore"
+
+# Legacy debt baseline for ty, scoped to the package (see the ruff baseline above). Most findings
+# are `None` defaults on parameters without `Optional` and attributes only subclasses define. The
+# port reviewed the likely-bug findings and fixed the one real bug (Secret.move_to_folder's logger
+# call); the rest were not each audited. Delete a rule once its findings are fixed.
+[[tool.ty.overrides]]
+include = ["src/lastpasslib/**"]
+
+[tool.ty.overrides.rules]
+invalid-argument-type = "ignore"
+invalid-assignment = "ignore"
+invalid-parameter-default = "ignore"
+invalid-return-type = "ignore"
+missing-attribute = "ignore"
+missing-union-attribute = "ignore"
+no-matching-overload = "ignore"
+possibly-missing-submodule = "ignore"
 
 [tool.pylint.MASTER]
 init-hook = "import sys; sys.path.append('src/'); sys.path.append('_CI/lib/vendor/')"
@@ -306,7 +346,7 @@ branch = true
 [tool.coverage.report]
 show_missing = true
 skip_covered = true
-fail_under = 0
+fail_under = 38
 exclude_lines = [
     "pragma: no cover",
     "if __name__ == .__main__.",

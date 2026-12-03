@@ -1,3 +1,4 @@
+# pylint: disable=missing-class-docstring,missing-function-docstring,missing-module-docstring  # legacy debt baseline, see [tool.ruff.lint.per-file-ignores] in pyproject.toml
 from .datamodels import SharedFolder
 
 

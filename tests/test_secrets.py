@@ -11,7 +11,7 @@ from lastpasslib.secrets import Secret
 def test_move_to_missing_folder_logs_and_returns_false(caplog: pytest.LogCaptureFixture) -> None:
     """Moving a secret to a folder that does not exist reports it instead of raising."""
     lastpass = Mock()
-    lastpass._get_base_folder_by_path.return_value = None  # noqa: SLF001
+    lastpass._get_base_folder_by_path.return_value = None  # noqa: SLF001  # pylint: disable=protected-access
     secret = Secret(lastpass, {'name': 'mail', 'group': 'personal'})
 
     with caplog.at_level(logging.ERROR):
