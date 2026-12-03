@@ -313,7 +313,7 @@ class Secret:
             return False
         destination_base_folder = self._lastpass._get_base_folder_by_path(folder_path)  # pylint: disable=protected-access
         if not destination_base_folder:
-            self._logger(f'No folder found for "{folder_path}".')
+            self._logger.error(f'No folder found for "{folder_path}".')
             return False
         self._logger.info(f'Moving secret "{self.name}" from "{self.full_path}" to "{escaped_path}"')
         encrypt_and_encode = partial(EncryptManager.encrypt_and_encode_payload, destination_base_folder.encryption_key)
