@@ -1,0 +1,103 @@
+site_name: lastpasslib
+site_author: Costas Tyfoxylos
+site_description: A library able to retrieve and decrypt all items in lastpass along with their change history and attachments.
+
+theme:
+  name: mkdocs
+  custom_dir: docs-theme
+  color_mode: auto
+  user_color_mode_toggle: true
+  locale: en
+
+use_directory_urls: false
+
+# Fenced code inside list items. python-markdown's own fenced_code reads fences at the top
+# level only, so a numbered step's example rendered as prose; superfences nests them.
+markdown_extensions:
+  - pymdownx.superfences
+
+nav:
+  - Home: index.md
+  - Tutorials:
+    - Getting started: tutorials/getting-started.md
+  - Reference:
+    - API: reference/api.md
+    - Changelog: reference/changelog.md
+  - Explanation:
+    - About lastpasslib: explanation/about.md
+  - Developer:
+    - The scaffold: developer/index.md
+    - Tutorials:
+      - First-run setup: developer/tutorials/first-run-setup.md
+      - Make your first release: developer/tutorials/make-your-first-release.md
+    - How-to:
+      - Document your project: developer/how-to/document-your-project.md
+      - Add a dependency: developer/how-to/add-a-dependency.md
+      - Add a workflow task: developer/how-to/add-a-workflow-task.md
+      - Customize the bootstrap: developer/how-to/customize-the-bootstrap.md
+      - Preview docs locally: developer/how-to/preview-docs-locally.md
+      - Run tests for one Python version: developer/how-to/run-tests-for-one-python-version.md
+      - Triage a security finding: developer/how-to/triage-a-security-finding.md
+      - Skip a check, once: developer/how-to/skip-a-check.md
+      - Build and push a container: developer/how-to/build-and-push-a-container.md
+      - Set up Trusted Publishing: developer/how-to/set-up-trusted-publishing.md
+      - Verify a release attestation: developer/how-to/verify-a-release-attestation.md
+      - Publish to a private index: developer/how-to/publish-to-a-private-index.md
+      - Work behind a fenced index: developer/how-to/work-behind-a-fenced-index.md
+      - Yank or archive a release: developer/how-to/yank-or-archive-a-release.md
+      - Add a console script: developer/how-to/add-a-console-script.md
+      - Write a standalone script: developer/how-to/write-a-standalone-script.md
+      - Export a pylock file: developer/how-to/export-a-pylock-file.md
+    - Reference:
+      - Invoke task catalog: developer/reference/invoke-tasks.md
+      - Dependency groups: developer/reference/dependency-groups.md
+      - Configuration files: developer/reference/configuration-files.md
+      - Environment variables and flags: developer/reference/environment-and-flags.md
+      - Network egress: developer/reference/network-egress.md
+      - Packaging specifications: developer/reference/packaging-specifications.md
+      - CI framework internals: developer/reference/ci-framework.md
+    - Explanation:
+      - Design principles: developer/explanation/design-principles.md
+      - The CI tasks architecture: developer/explanation/the-ci-tasks-architecture.md
+      - How uv is used: developer/explanation/how-uv-is-used.md
+      - SBOM and security model: developer/explanation/sbom-and-security-model.md
+      - Packaging conformance: developer/explanation/packaging-conformance.md
+      - Testing strategy: developer/explanation/testing-strategy.md
+
+watch:
+  - src
+
+plugins:
+- include-markdown
+- mkdocstrings:
+    handlers:
+      python:
+        inventories:
+        - url: https://docs.python.org/3/objects.inv
+          domains: [std, py]
+        - https://typing-extensions.readthedocs.io/en/latest/objects.inv
+        paths: [src]
+        options:
+          backlinks: tree
+          docstring_options:
+            ignore_init_summary: true
+            # The package predates type annotations and documents types in its docstrings
+            # instead. Turn this back on once the signatures are annotated.
+            warn_missing_types: false
+          docstring_style: google
+          docstring_section_style: list
+          heading_level: 4
+          inherited_members: true
+          merge_init_into_class: true
+          parameter_headings: true
+          separate_signature: true
+          show_bases: true
+          show_inheritance_diagram: true
+          show_root_heading: true
+          show_root_full_path: false
+          show_source: false
+          show_signature_annotations: true
+          show_symbol_type_heading: true
+          show_symbol_type_toc: true
+          signature_crossrefs: true
+          summary: true

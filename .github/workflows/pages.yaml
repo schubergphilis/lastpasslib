@@ -1,0 +1,96 @@
+name: Pages
+
+# Published on release, not on every push to the default branch. Docs built from that branch
+# describe code that is on it but in no release yet, so a reader following them can reach for
+# something they cannot install — the published site and the published package should describe
+# the same thing.
+#
+# The trigger is a push to the default branch, with `release.detect` deciding whether it carried
+# a release: the same question `publish.yaml` asks through `release.ship`, answered by the same
+# code, so the two cannot drift. Not `push: tags:`: `release` creates no tag, the publish job
+# does, once the release has landed. The branch is the `default_branch` copier answer.
+#
+# `workflow_dispatch` is the escape hatch and earns its place: a project that has not released
+# yet would otherwise never publish its docs at all.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Floor for the workflow; the deploy job widens it to what `gh-deploy` needs. Without this
+# every job here would inherit the repository default token.
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-deps-image:
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/build-deps-image.yaml
+
+  detect:
+    name: Detect release
+    needs: build-deps-image
+    runs-on: ubuntu-latest
+    container:
+      image: ${{ needs.build-deps-image.outputs.image }}
+      credentials:
+        username: ${{ !vars.DEPS_IMAGE_REGISTRY && github.actor || '' }}
+        password: ${{ !vars.DEPS_IMAGE_REGISTRY && secrets.GITHUB_TOKEN || '' }}
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      tag: ${{ steps.find.outputs.tag }}
+      sha: ${{ steps.find.outputs.sha }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+        with:
+          # Full history: the task reads pyproject.toml at the previous tip.
+          fetch-depth: 0
+          persist-credentials: false
+      # On a manual run `github.event.before` is empty and the task compares the tip with its
+      # parent, so a dispatch republishes the current docs rather than finding an old release.
+      - id: find
+        run: ./workflow.cmd release.detect --before "${{ github.event.before }}" --after "${{ github.sha }}" --output "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: [detect, build-deps-image]
+    if: ${{ needs.detect.outputs.tag != '' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    container:
+      image: ${{ needs.build-deps-image.outputs.image }}
+      credentials:
+        username: ${{ !vars.DEPS_IMAGE_REGISTRY && github.actor || '' }}
+        password: ${{ !vars.DEPS_IMAGE_REGISTRY && secrets.GITHUB_TOKEN || '' }}
+    permissions:
+      # `contents: write` is required, not an oversight: `properdocs gh-deploy` commits the
+      # built site to the `gh-pages` branch. That flow is deliberate — see "Why gh-pages
+      # branch instead of the Actions-source flow?" in the published docs — so the
+      # upload-pages-artifact/deploy-pages actions, and the narrower scopes they would
+      # allow, are intentionally not used.
+      contents: write
+      packages: read
+      pages: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+        with:
+          # The commit the release is, so the site describes the version that was just
+          # released rather than whatever else has landed on the branch since. Empty when a manual
+          # run found no release, which actions/checkout reads as the triggering ref.
+          ref: ${{ needs.detect.outputs.sha }}
+          fetch-depth: 0
+          # Deliberately left persisted, unlike every other checkout here: gh-deploy
+          # pushes with these credentials. This job builds no SBOM, so nothing reads the
+          # git config into a published artefact.
+          persist-credentials: true
+      - name: Build and deploy docs
+        run: ./workflow.cmd document.deploy-github
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

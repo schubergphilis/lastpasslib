@@ -1,0 +1,91 @@
+# `pre-commit install` installs every type listed here, so the pre-push hook below is
+# wired up by the same bootstrap step as the rest.
+default_install_hook_types: [pre-commit, commit-msg, pre-push]
+#
+# Every entry is the command `workflow.cmd` runs, not `workflow.cmd` itself (ADR-0069).
+# pre-commit does not hand an entry to a shell: it reads the first word's shebang and starts
+# that interpreter, so `./workflow.cmd verify` becomes `/bin/sh ./workflow.cmd verify`, which
+# no Windows machine has. `sh -c '…'` works where git put its own sh on PATH, which is a hook
+# started by `git commit` and not a `pre-commit run` typed in PowerShell. `uv` is on PATH
+# wherever the launcher works at all, so these entries run the same on every system and
+# nothing has to be wrapped. An invariant holds each one to the launcher's own line.
+repos:
+  - repo: local
+    hooks:
+      - id: lint-commit
+        name: Lint commit message (commitizen)
+        description: "Example: feat: added new feature"
+        # pre-commit appends the message file, and invoke reads it as the option's value.
+        # Equivalent to `./workflow.cmd lint.commitizen --commit-msg-file <file>` typed in a terminal.
+        entry: uv run python _CI/lib/vendor/bin/invoke --search-root _CI lint.commitizen --commit-msg-file
+        language: system
+        pass_filenames: true
+        stages: [commit-msg]
+      # One hook, one invocation, for every check that can be judged from the staged files
+      # alone: formatting, ruff, pyproject validation, complexipy, pylint. Not five hooks, which pre-commit would
+      # partition and run concurrently: each partition prints its own banner, reads the index
+      # again, and reports a verdict about a different subset of one commit. Launcher startup
+      # is 0.12s since the SBOM composer stopped being imported eagerly, so the argument is one
+      # legible verdict rather than saved seconds.
+      #
+      # `pass_filenames: false` and no arguments, because `verify.staged` reads the index
+      # itself. That is what lets this line carry nothing but the task, and it means the hook
+      # and `./workflow.cmd verify.staged` do the same thing.
+      #
+      # `files:` decides whether this hook *runs*, not what it looks at. Stage only a `.md` and
+      # it is skipped; stage a `.py` and the task reads the whole index, applying each step's
+      # own filter from the registry (complexipy is `src/` only, the pyproject check only
+      # `pyproject.toml`, the rest also cover `_CI/tasks/` and `tests/`). So the pattern must be
+      # exactly the union of those filters: narrower, and staging a file some step cares about
+      # would not wake the hook; wider, and it wakes for files no step reads. An invariant
+      # asserts that. Which tools run here is decided in `_CI/tasks/verify.py`.
+      #
+      # The hook reports; it does not rewrite. Unformatted code fails the commit and names
+      # `./workflow.cmd format`, so no hook in this file writes anything — the same promise
+      # `verify` makes without a flag.
+      - id: staged
+        name: Check staged files (formatting, ruff, pyproject, pylint, complexipy)
+        # Equivalent to `./workflow.cmd verify.staged` typed in a terminal.
+        entry: uv run python _CI/lib/vendor/bin/invoke --search-root _CI verify.staged
+        language: system
+        pass_filenames: false
+        files: ^((_CI/tasks/|src/|tests/).*\.py|pyproject\.toml)$
+        stages: [pre-commit]
+      # Everything whole-program runs here rather than on every commit: ty needs the callers
+      # of a changed signature, pyscn needs every file to know what is dead or duplicated, the
+      # matrix needs the suite on every interpreter, and a wheel builds from the whole tree or
+      # not at all. Their cost scales with the size of the *project*, not of the change, so on
+      # pre-commit they would make commits slower as the project grew. Here they run once per
+      # push (~19s on a scaffold) and commit latency stays flat.
+      #
+      # No flag: `verify` only compares by default and `--write` is opt-in, which is what makes it
+      # safe from a hook. `verify --write` updates the badges and ratchets `fail_under`;
+      # those writes belong to a deliberate run, not to a push.
+      #
+      # It also means this hook and the CI pipeline run the same task with the same flags,
+      # which is to say none, so nothing in CI can reject what this accepted and reproducing a
+      # pipeline failure needs no flag. There is deliberately no flag to make it run *less*: `env_list`
+      # in pyproject.toml is what shortens the matrix, and it shortens CI with it.
+      # `SKIP=verify git push` is the escape hatch — unlike git's `--no-verify` it leaves the
+      # other hooks in place. See docs/developer/how-to/skip-a-check.md.
+      #
+      # No `files:` filter, unlike the commit-stage hook. `verify` checks README.md and
+      # pyproject.toml among other things, so a push carrying only those — exactly what the
+      # recovery loop produces, `--write` then commit — would skip the gate on the very push
+      # meant to prove it green, while CI still ran it in full. An invariant asserts the
+      # absence.
+      - id: verify
+        name: Verify (ty (types), commit messages (commitizen), docs build, pyscn, test matrix, wheel, derived files)
+        # Equivalent to `./workflow.cmd verify` typed in a terminal.
+        entry: uv run python _CI/lib/vendor/bin/invoke --search-root _CI verify
+        language: system
+        pass_filenames: false
+        stages: [pre-push]
+      - id: security-overrides
+        name: Validate .security-overrides
+        # Equivalent to `./workflow.cmd secure.validate-overrides` typed in a terminal.
+        entry: uv run python _CI/lib/vendor/bin/invoke --search-root _CI secure.validate-overrides
+        language: system
+        pass_filenames: false
+        files: ^\.security-overrides$
+        stages: [pre-commit]

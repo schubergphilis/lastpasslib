@@ -1,0 +1,147 @@
+name: Continuous Integration
+
+# `push` covers every branch of this repository, pull requests from them included: the push
+# that updated the branch already ran the gate on the commit the pull request now shows.
+# `pull_request` is there for forks, whose pushes land somewhere else. Each event runs one of
+# the two Verify jobs below, never both, and both run the same command, so a required check
+# named `Verify` is satisfied either way (ADR-0041).
+on:
+  push:
+  pull_request:
+
+# One job for the checks, running the same command the pre-push hook does, character for
+# character: `verify`. Separate lint, test and build jobs would be a second list of checks
+# that can disagree with the hook's; docs/developer/explanation/design-principles.md, under
+# "The QA gate", has the reasoning. The dependency audit is not here either: it has its own
+# triggers in security-audit.yaml.
+#
+# Workflow-level permissions floor. Without it every job would inherit the repository
+# default, which for many repositories is the full read/write token — far more than a check
+# run needs. Jobs below narrow further; none of them writes anything.
+permissions:
+  contents: read
+
+# The uv cache and the checkout sit on different filesystems on a runner, so uv's hardlinks
+# fail over to copies with a warning on every sync; asking for copies is the same result, quiet.
+env:
+  UV_LINK_MODE: copy
+  # The organisation's package index, when there is one: repository variables, empty in the
+  # open. `index.login` turns them and the job's OIDC token into a netrc for every fetch that
+  # follows, which is why the jobs below may write an ID token (ADR-0064).
+  UV_DEFAULT_INDEX: ${{ vars.UV_DEFAULT_INDEX }}
+  UV_PYTHON_INSTALL_MIRROR: ${{ vars.UV_PYTHON_INSTALL_MIRROR }}
+  JFROG_URL: ${{ vars.JFROG_URL }}
+  JFROG_PROJECT: ${{ vars.JFROG_PROJECT }}
+  JFROG_AUDIENCE: ${{ vars.JFROG_AUDIENCE }}
+  JFROG_PROVIDER: ${{ vars.JFROG_PROVIDER }}
+
+# Why every checkout below sets `persist-credentials: false`, stated once rather than in
+# each job: auth goes into an `http.extraheader` that is removed once the fetch is done, so
+# no credential is left in `.git/config` and `origin` stays a clean URL. That matters
+# because the SBOM reads `origin` for its VCS reference and ships inside the wheel — a token
+# there becomes public and permanent. An invariant asserts none of these copies drifts.
+
+jobs:
+  build-deps-image:
+    # Pushing to ghcr needs `packages: write`, which the token of a pull request from a fork
+    # never has. Only pushes build the image; `verify` below follows it, so a pull request
+    # event skips both and `verify-from-fork` takes over when the head is a fork.
+    if: ${{ github.event_name == 'push' }}
+    uses: ./.github/workflows/build-deps-image.yaml
+    permissions:
+      contents: read
+      # The only job that publishes: it pushes the deps image to ghcr.
+      packages: write
+      # Behind a fenced index the build mints its credentials from an OIDC token (ADR-0064).
+      id-token: write
+
+  verify:
+    name: Verify
+    needs: build-deps-image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Pulling the deps image from ghcr goes through GITHUB_TOKEN; without
+      # `packages: read` the manifest request comes back 403.
+      packages: read
+      # For `index.login` below, behind a fenced index; unused in the open.
+      id-token: write
+    container:
+      image: ${{ needs.build-deps-image.outputs.image }}
+      # The workflow token logs in to ghcr.io. With `DEPS_IMAGE_REGISTRY` set the image is on
+      # the organisation's registry, which ghcr credentials would be refused by, so both are
+      # left empty and the runner skips the login: the pull is anonymous (ADR-0066).
+      credentials:
+        username: ${{ !vars.DEPS_IMAGE_REGISTRY && github.actor || '' }}
+        password: ${{ !vars.DEPS_IMAGE_REGISTRY && secrets.GITHUB_TOKEN || '' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+        with:
+          # See the note above the jobs for why.
+          persist-credentials: false
+          # The commit-message check reads a range; a depth-1 clone holds one commit, and on
+          # a pull request that is the merge commit, which commitizen waves through.
+          fetch-depth: 0
+
+      # Behind a fenced index, a netrc for the rest of the job: the tox matrix installs an
+      # environment per interpreter and fetches them from there. A no-op in the open.
+      - name: Log in to the organisation's index
+        run: ./workflow.cmd index.login
+
+      # The same command the pre-push hook runs, so anything failing here would have failed
+      # the push: format, lint, ty, commitizen, the docs build, pyscn, the tox matrix, the wheel, and the badges and
+      # coverage ratchet matching what the tools measure.
+      #
+      # No `--write`: `contents: read` and the credential-less checkout above mean this job
+      # could not commit a refreshed badge anyway, so its only useful move is to fail and name
+      # the command that fixes it.
+      #
+      # The two refs are the range the commit-message check cannot infer from the clone: what
+      # the push added, or on a pull request its base and head. The names are the ones
+      # pre-commit hands the pre-push hook, so the task has one reader for both (ADR-0053).
+      - name: Verify checks and derived files
+        run: ./workflow.cmd verify
+        env:
+          PRE_COMMIT_FROM_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
+          PRE_COMMIT_TO_REF: ${{ github.event.pull_request.head.sha || github.sha }}
+
+  # The same gate for a pull request from a fork, on the runner's own image: no registry
+  # push is possible with that token, so the dependencies are installed at job time instead
+  # of being read from the deps image. Slower, same command, same verdict. The job carries
+  # the same name as the one above so a branch rule can require `Verify` once and be
+  # satisfied by whichever of the two ran; the other one is skipped, which the rule reads as
+  # passed. A pull request from a branch of this repository skips this job too, being
+  # covered by the push that updated it.
+  verify-from-fork:
+    name: Verify
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+        with:
+          persist-credentials: false
+          # Full history, for the commit-message check's range; see the job above.
+          fetch-depth: 0
+
+      # Reads `[tool.uv] required-version` from pyproject.toml, so the uv it installs is the
+      # one the launcher insists on.
+      - name: Install uv
+        uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b  # v8.1.0
+        with:
+          enable-cache: true
+
+      # The pull request's base and head, as the job above exports them; see ADR-0053.
+      - name: Verify checks and derived files
+        run: ./workflow.cmd verify
+        env:
+          PRE_COMMIT_FROM_REF: ${{ github.event.pull_request.base.sha }}
+          PRE_COMMIT_TO_REF: ${{ github.event.pull_request.head.sha }}
+
+      - name: Minimize uv cache
+        run: uv cache prune --ci

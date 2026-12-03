@@ -28,11 +28,11 @@
    https://google.github.io/styleguide/pyguide.html
 """
 
-__author__ = '''Costas Tyfoxylos <ctyfoxylos@schubergphilis.com>'''
+__author__ = '''Costas Tyfoxylos <TO_BE_FILLED_IN>'''
 __docformat__ = '''google'''
 __date__ = '''08-02-2023'''
 __copyright__ = '''Copyright 2023, Costas Tyfoxylos'''
 __license__ = '''MIT'''
 __maintainer__ = '''Costas Tyfoxylos'''
-__email__ = '''<ctyfoxylos@schubergphilis.com>'''
+__email__ = '''<TO_BE_FILLED_IN>'''
 __status__ = '''Development'''  # "Prototype", "Development", "Production".
